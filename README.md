@@ -6,7 +6,7 @@ The former Soul Lantern feature is now the Ectoplasm Lantern, distinguishing it
 from Minecraft's vanilla Soul Lantern. `usefultoolsmod:ectoplasm_lantern` is the
 canonical ID; the old namespaced ID remains a legacy world-compatibility alias.
 
-This repository is the consolidated home for every maintained source line. Version `2.3.1` is the current published release across all 16 supported Minecraft/loader targets.
+This repository is the consolidated home for every maintained source line. Version `2.3.2` is the current published release across all 16 supported Minecraft/loader targets.
 
 ## Target matrix
 
@@ -24,7 +24,7 @@ Every Fabric binary is tested unchanged under Quilt Loader 0.30.0; no separate Q
 ## Repository layout
 
 - `catalog/` — authoritative schema-2 version-neutral content/config/material/recipe manifest plus classic substitution data.
-- `1.7.10/` — Java 8 Forge 10.13.4.1614 build retaining the published classic implementation and generated 2.3.1 catalog adapters.
+- `1.7.10/` — Java 8 Forge 10.13.4.1614 build retaining the published classic implementation and generated catalog adapters.
 - `1.20.1/`, `1.20.2/`, `26.1.2/`, `26.2/` — loader-specific active roots.
 - `1.21.1/` — independent loader-native `forge/`, `fabric/`, and `neoforge/` projects.
 - `scripts/` — catalog audit, complete matrix runner, and local release assembler.
@@ -97,15 +97,15 @@ and NeoForge's explicit `count: 1` as the same decoded JSON value.
 
 Fresh GameTest, optional-integration, Java-warning, Quilt, and release evidence
 is stored under `validation/`. The Ectoplasm Lantern, Mining Charge, and
-Wraith/WTHIT captures received manual approval before 2.3.1 publication. After
-a full local build, `release/2.3.1/artifacts.json` records the published artifact
-hashes and packaged dependency bounds.
+Wraith/WTHIT captures received manual approval before 2.3.1 publication.
+`release/2.3.2/artifacts.json` records the current release artifact hashes and
+packaged dependency bounds.
 
 ## Compatibility and release status
 
 See [COMPATIBILITY.md](COMPATIBILITY.md) for loader notes, migration rules, optional integrations, and known blockers. [CHANGELOG.md](CHANGELOG.md) tracks release changes, and [FUTURE_WORK.md](1.21.1/FUTURE_WORK.md) is the authoritative 2.3.1 acceptance checklist.
 
-The prepared 2.3.2 shader update has separate [release notes](docs/releases/2.3.2.md)
+The published 2.3.2 shader update has separate [release notes](docs/releases/2.3.2.md)
 and [shader acceptance evidence](validation/shader-support-2.3.2/recovery/acceptance-matrix.json).
 
 License: [CC0-1.0](LICENSE).

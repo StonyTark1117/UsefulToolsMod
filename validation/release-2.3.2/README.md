@@ -1,5 +1,9 @@
 # 2.3.2 local release candidate
 
+Publication completed on 2026-12-14; see
+[the verified destination record](publication-20261214.md). The sections below
+retain the pre-publication build and artifact provenance.
+
 Source checkout: `/home/braydon/Useful-Tools`, branch
 `codex/recovery-checkpoint-20261010`, base HEAD
 `64e24b9e01a4ac5f496a7a5feee63d03339b07ed`, plus the retained prerelease

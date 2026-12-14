@@ -1,6 +1,6 @@
 {
   "release": "2.3.2",
-  "state": "local candidate; no external release created",
+  "state": "published to GitHub and Modrinth; 16 CurseForge files submitted and Under Review (see publication-results.json)",
   "github": {
     "repository": "StonyTark1117/UsefulToolsMod",
     "tag": "v2.3.2",
@@ -65,7 +65,7 @@
           "forge"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [],
@@ -79,10 +79,12 @@
         "displayName": "Useful Tools 2.3.2 - Minecraft 1.7.10 Forge",
         "gameVersionNames": [
           "1.7.10",
-          "Forge"
+          "Forge",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -104,7 +106,7 @@
           "forge"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [
@@ -131,10 +133,12 @@
         "displayName": "Useful Tools 2.3.2 - Minecraft 1.20.1 Forge",
         "gameVersionNames": [
           "1.20.1",
-          "Forge"
+          "Forge",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -157,7 +161,7 @@
           "quilt"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [
@@ -197,10 +201,12 @@
         "gameVersionNames": [
           "1.20.1",
           "Fabric",
-          "Quilt"
+          "Quilt",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -222,7 +228,7 @@
           "neoforge"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [
@@ -241,10 +247,12 @@
         "displayName": "Useful Tools 2.3.2 - Minecraft 1.20.1 NeoForge",
         "gameVersionNames": [
           "1.20.1",
-          "NeoForge"
+          "NeoForge",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -266,7 +274,7 @@
           "forge"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [
@@ -285,10 +293,12 @@
         "displayName": "Useful Tools 2.3.2 - Minecraft 1.20.2 Forge",
         "gameVersionNames": [
           "1.20.2",
-          "Forge"
+          "Forge",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -311,7 +321,7 @@
           "quilt"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [
@@ -343,10 +353,12 @@
         "gameVersionNames": [
           "1.20.2",
           "Fabric",
-          "Quilt"
+          "Quilt",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -368,7 +380,7 @@
           "neoforge"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [
@@ -391,10 +403,12 @@
         "displayName": "Useful Tools 2.3.2 - Minecraft 1.20.2 NeoForge",
         "gameVersionNames": [
           "1.20.2",
-          "NeoForge"
+          "NeoForge",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -416,7 +430,7 @@
           "forge"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [
@@ -439,10 +453,12 @@
         "displayName": "Useful Tools 2.3.2 - Minecraft 1.21.1 Forge",
         "gameVersionNames": [
           "1.21.1",
-          "Forge"
+          "Forge",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -465,7 +481,7 @@
           "quilt"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [
@@ -497,10 +513,12 @@
         "gameVersionNames": [
           "1.21.1",
           "Fabric",
-          "Quilt"
+          "Quilt",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -522,7 +540,7 @@
           "neoforge"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [
@@ -561,10 +579,12 @@
         "displayName": "Useful Tools 2.3.2 - Minecraft 1.21.1 NeoForge",
         "gameVersionNames": [
           "1.21.1",
-          "NeoForge"
+          "NeoForge",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -586,7 +606,7 @@
           "forge"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [
@@ -605,10 +625,12 @@
         "displayName": "Useful Tools 2.3.2 - Minecraft 26.1.2 Forge",
         "gameVersionNames": [
           "26.1.2",
-          "Forge"
+          "Forge",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -631,7 +653,7 @@
           "quilt"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [
@@ -663,10 +685,12 @@
         "gameVersionNames": [
           "26.1.2",
           "Fabric",
-          "Quilt"
+          "Quilt",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -688,7 +712,7 @@
           "neoforge"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [
@@ -711,10 +735,12 @@
         "displayName": "Useful Tools 2.3.2 - Minecraft 26.1.2 NeoForge",
         "gameVersionNames": [
           "26.1.2",
-          "NeoForge"
+          "NeoForge",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -736,7 +762,7 @@
           "forge"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [],
@@ -750,10 +776,12 @@
         "displayName": "Useful Tools 2.3.2 - Minecraft 26.2 Forge",
         "gameVersionNames": [
           "26.2",
-          "Forge"
+          "Forge",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -776,7 +804,7 @@
           "quilt"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [
@@ -808,10 +836,12 @@
         "gameVersionNames": [
           "26.2",
           "Fabric",
-          "Quilt"
+          "Quilt",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }
@@ -833,7 +863,7 @@
           "neoforge"
         ],
         "version_type": "release",
-        "status": "draft",
+        "status": "listed",
         "featured": true,
         "environment": "client_and_server",
         "dependencies": [
@@ -856,10 +886,12 @@
         "displayName": "Useful Tools 2.3.2 - Minecraft 26.2 NeoForge",
         "gameVersionNames": [
           "26.2",
-          "NeoForge"
+          "NeoForge",
+          "Client",
+          "Server"
         ],
         "releaseType": "release",
-        "isMarkedForManualRelease": true,
+        "isMarkedForManualRelease": false,
         "changelogType": "markdown",
         "changelog": "- Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy\n  Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while\n  processing and turns off when idle, powered, or disabled. Lit-state changes\n  preserve inventory and synchronize through vanilla block updates.\n\n- Added shared 3D Dynamite and Grenade item models across every maintained target,\n  including both hands, inventory, dropped items, and thrown Grenades. Forge\n  1.7.10 renders the same geometry for canonical and legacy item registrations.\n- Preserved regular Dynamite's instant detonation, explosive strength, and\n  existing recipes and configuration. Regular Dynamite has no thrown entity.\n- Added 3D Sticky Dynamite, Remote Detonator, and Spectral Resonator models on\n  every maintained target. Adhesive straps distinguish the throwable bundle,\n  and the handheld devices expose their trigger/display and crystal cage.\n- Reused bounded Mining Charge and Ectoplasm Lantern geometry for modern held,\n  inventory, and dropped items, with matching native held silhouettes on 1.7.10.\n  Their placed models and collision behavior are preserved.\n- Kept attached Sticky Dynamite visible outside block faces and entity bodies\n  using separate visual metadata and lighting. Fuse timing, attachment\n  coordinates, explosive strength, and the explosion centre remain unchanged.\n- Made Ghost and Wraith shader-aware on modern Forge and NeoForge targets:\n  preserve the emissive look without an active pack and use vanilla entity\n  lighting with a modest minimum block light when Iris reports a pack active.\n  Shader-loader detection remains optional and is checked while rendering.\n- Completed the shader rendering pass across all maintained loaders, including\n  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and\n  silhouettes in the selected BSL and Complementary scenes, and shader toggles\n  restore their unshaded appearance. Reviewed entity states, the relevant block\n  and item surfaces, and isolated frame-time comparisons for added outline work.\n- Added guarded OptiFine compatibility paths for supported Forge builds and the\n  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior\n  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md\n  for the exact pairings and limits."
       }

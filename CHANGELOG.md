@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.3.2 - Unreleased
+## 2.3.2 - 2026-12-14
 
 - Restored Forge 1.7.10 block lighting parity: Ectoplasm Lantern and its legacy
   Soul Lantern alias emit level 12; Spectral Infuser emits level 13 while
