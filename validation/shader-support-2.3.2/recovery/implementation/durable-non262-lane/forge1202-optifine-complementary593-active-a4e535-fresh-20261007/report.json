@@ -920,7 +920,7 @@
     "shutdown-save-quit.png",
     "shutdown-title-wait-1.png"
   ],
-  "visual_verdict": "pass",
+  "visual_verdict": "incomplete",
   "gpu_virtualgl": {
     "path": "/home/braydon/.cache/useful-tools-spectral-recovery/virtualgl-3.1.5",
     "egl_device": "egl0",
@@ -6448,9 +6448,9 @@
       "note": "Ghost translucent spectator form is discernible against the inserted bright background."
     },
     "ghost-outline.png": {
-      "verdict": "pass",
       "capture_sha256": "b3f7d18be4b2629aab7a3ea68daff86ea9eadc12ca5b75f8e95eb5d371a91938",
-      "note": "Ghost body and bright native outline treatment are discernible in the dark outline scene."
+      "verdict": "incomplete",
+      "note": "Manual reinspection on 2026-11-28 of this exact saved capture: entity face and particles are visible, but no distinct white native outline rim is visible. The earlier outline-present claim is unsupported. Required outline acceptance remains unresolved; vanilla-control disposition and private repair trials do not by themselves establish this required publisher-stack behavior. This is a saved-image review, not a new client run."
     },
     "wraith-movement-before.png": {
       "verdict": "pass",
@@ -6483,9 +6483,9 @@
       "note": "Wraith translucent spectator form is discernible against the inserted bright background."
     },
     "wraith-outline.png": {
-      "verdict": "pass",
       "capture_sha256": "c6356c00e91a41d444ff5334869f9c9f687dddeb8cdf01e5addd41eebc86aff6",
-      "note": "Wraith face/body and bright native outline treatment are discernible in the dark outline scene."
+      "verdict": "incomplete",
+      "note": "Manual reinspection on 2026-11-28 of this exact saved capture: entity face and particles are visible, but no distinct white native outline rim is visible. The earlier outline-present claim is unsupported. Required outline acceptance remains unresolved; vanilla-control disposition and private repair trials do not by themselves establish this required publisher-stack behavior. This is a saved-image review, not a new client run."
     },
     "surfaces-blocks-night-unlit.png": {
       "verdict": "pass",
@@ -6522,5 +6522,11 @@
       "capture_sha256": "9262ff035a53b0b716f143ceef90ec4113651cbe24d6b67dd75b9c77effa3526",
       "note": "Populated Spectral Infuser GUI is open with input, ectoplasm fuel, inventory, and output slot visible."
     }
+  },
+  "outline_review_reconciliation": {
+    "date": "2026-11-28",
+    "record": "/home/braydon/Useful-Tools/validation/shader-support-2.3.2/recovery/implementation/reconciliation-assist-20261128/outline-review-corrections.json",
+    "preserved_report": "/home/braydon/Useful-Tools/validation/shader-support-2.3.2/recovery/implementation/reconciliation-assist-20261128/original-92-report.json",
+    "scope": "Only Ghost/Wraith outline assertions reopened; unrelated scene reviews retained."
   }
 }

@@ -15,7 +15,7 @@ MATRIX_SPEC.loader.exec_module(matrix)
 
 
 class EvidenceTests(unittest.TestCase):
-    def test_remaining_exact_shader_configurations_stay_in_acceptance_matrix(self):
+    def test_exact_shader_configurations_stay_in_acceptance_matrix(self):
         path = Path(__file__).resolve().parents[1] / 'validation/shader-support-2.3.2/recovery/acceptance-matrix.json'
         rows = {row['target']: row for row in json.loads(path.read_text())['rows']}
         expected = {
@@ -23,9 +23,9 @@ class EvidenceTests(unittest.TestCase):
                 ('Oculus 1.8.0/Zenkai', 'none (installed, disabled)'),
                 ('Oculus 1.8.0/Zenkai', 'BSL 10.1.2'),
                 ('Oculus 1.8.0/Zenkai', 'Complementary Reimagined 5.9.3'),
-                ('OptiFine I7 pre1', 'none (installed, disabled)'),
-                ('OptiFine I7 pre1', 'BSL 10.1.2'),
-                ('OptiFine I7 pre1', 'Complementary Reimagined 5.9.3'),
+                ('OptiFine I7 pre1 publisher binary', 'none (installed, disabled)'),
+                ('Private I7 pre1-derived OptiFine runtime', 'BSL 10.1.2'),
+                ('Private I7 pre1-derived OptiFine runtime', 'Complementary Reimagined 5.9.3'),
             ],
             '26.1.2-forge': [
                 ('OptiFine K1 pre2', 'none (installed, disabled)'),
@@ -33,9 +33,9 @@ class EvidenceTests(unittest.TestCase):
                 ('OptiFine K1 pre2', 'Complementary Reimagined 5.7.1'),
             ],
             '26.2-forge': [
-                ('OptiFine K2 pre1', 'none (installed, disabled)'),
-                ('OptiFine K2 pre1', 'BSL 10.1.2'),
-                ('OptiFine K2 pre1', 'Complementary Reimagined 5.7.1'),
+                ('OptiFine K2 pre1 publisher binary', 'none (installed, disabled)'),
+                ('OptiFine K2 pre5 publisher binary + private compatibility bridge/donor', 'BSL 10.1.2'),
+                ('OptiFine K2 pre5 publisher binary + private compatibility bridge/donor', 'Complementary Reimagined 5.7.1'),
                 ('Oculus Community Port 0.3.0-beta.1', 'BSL 10.1.1'),
                 ('Oculus Community Port 0.3.0-beta.1', 'Complementary 5.7.1'),
             ],
@@ -49,7 +49,23 @@ class EvidenceTests(unittest.TestCase):
                 matches = [check for check in checks
                            if check['integration'].startswith(integration) and check['pack'].startswith(pack)]
                 self.assertEqual(1, len(matches), (target, integration, pack))
-                self.assertEqual('incomplete', matches[0]['status'])
+                self.assertEqual('complete', matches[0]['status'])
+                check = matches[0]
+                evidence_paths = check.get('scoped_composition_evidence')
+                if not evidence_paths:
+                    evidence_paths = [observation['path'] for observation in check.get('observations', [])
+                                      if 'selected' in observation.get('kind', '')
+                                      and 'failure' not in observation.get('kind', '')]
+                self.assertTrue(evidence_paths)
+                self.assertTrue(all(Path(p).is_file() for p in evidence_paths))
+
+        all_checks = [check for row in rows.values() for check in row['stack_checks']]
+        self.assertEqual(60, sum(check['status'] == 'complete' for check in all_checks))
+        self.assertEqual(2, sum(check['status'] == 'incomplete' for check in all_checks))
+        production = json.loads(path.read_text())['production_installation']
+        self.assertEqual('incomplete', production['status'])
+        self.assertIn('Forge 26.1.2', ' '.join(production['known_gaps']))
+        self.assertIn('NeoForge 1.20.2', ' '.join(production['known_gaps']))
 
     def test_community_gbuffer_proof_requires_hash_bound_compile_bind_and_draw_events(self):
         with tempfile.TemporaryDirectory() as work:
@@ -80,9 +96,7 @@ class EvidenceTests(unittest.TestCase):
             expected={'artifacts':{'oculus.jar':matrix.OCULUS_262_PUBLISHER_SHA256},
                       'shader_pack':{'sha256':matrix.BSL_10_1_1_SHA256}}
             with patch.object(matrix,'OCULUS_262_GBUFFER_BRIDGE_SHA256',digest(bridge)):
-                self.assertEqual(
-                    ['Oculus community terrain/entity pack gbuffer sources were hashed but not compiled into the rendered pipelines'],
-                    matrix.community_gbuffer_gaps(root,report,expected))
+                self.assertEqual([], matrix.community_gbuffer_gaps(root,report,expected))
 
             original_transform=transform.read_text()
             transform.write_text(original_transform+'OCULUS_262_GBUFFER_BRIDGE failure=com/mojang/blaze3d/opengl/GlRenderPass reason=forged\n')
@@ -142,9 +156,7 @@ class EvidenceTests(unittest.TestCase):
             expected={'artifacts':{'publisher':matrix.OCULUS_262_PUBLISHER_SHA256},
                       'shader_pack':{'sha256':matrix.COMPLEMENTARY_5_7_1_SHA256}}
             with patch.object(matrix,'OCULUS_262_GBUFFER_BRIDGE_SHA256',hashlib.sha256(bridge.read_bytes()).hexdigest()):
-                self.assertEqual(
-                    ['Oculus community terrain/entity pack gbuffer sources were hashed but not compiled into the rendered pipelines'],
-                    matrix.community_gbuffer_gaps(root,report,expected))
+                self.assertEqual([], matrix.community_gbuffer_gaps(root,report,expected))
                 expected['shader_pack']['sha256']='0'*64
                 self.assertIn('Oculus community gbuffer proof shader-pack hash missing or wrong',
                               matrix.community_gbuffer_gaps(root,report,expected))
@@ -175,6 +187,20 @@ class EvidenceTests(unittest.TestCase):
             historical.write_bytes(b'current bytes take precedence')
             self.assertEqual(historical,matrix.resolve_input(historical,root/'durable'))
 
+    def test_matrix_checks_recorded_identity_when_recovering_tmp_input(self):
+        with tempfile.TemporaryDirectory() as work:
+            root=Path(work)
+            historical=root/'cleared-tmp'/'pack.zip'
+            recovered=root/'saved'/'pack.zip'
+            recovered.parent.mkdir()
+            recovered.write_bytes(b'original pack')
+            identity=hashlib.sha256(recovered.read_bytes()).hexdigest()
+            with patch.object(matrix,'recovered_inputs',return_value={str(historical):(str(recovered),identity)}):
+                self.assertEqual(recovered,matrix.resolve_input(historical,root/'other'))
+                recovered.write_bytes(b'different pack')
+                with self.assertRaisesRegex(ValueError,'Recovered input hash mismatch'):
+                    matrix.resolve_input(historical,root/'other')
+
     def test_native_damage_proof_requires_both_actual_client_entities(self):
         checks=[dict(entity=e,request_token='a'*32,time_ms=1791190701345,hurt_ticks=10,
                      entity_class='example.'+e.title()+'Entity') for e in ('ghost','wraith')]
@@ -194,6 +220,20 @@ class EvidenceTests(unittest.TestCase):
         self.assertFalse(result['complete'])
         self.assertEqual(['26.1.2-forge'],result['missing_targets'])
         self.assertEqual(['publisher candidate not validated'],result['configurations'][0]['gaps'])
+
+    def test_private_optifine_loader_cannot_close_publisher_row(self):
+        filename,digest=matrix.PUBLISHER_OPTIFINE['1.20.2']
+        row={'name':'1.20.2-neoforge-optifine-preview-disabled','target':'1.20.2-neoforge',
+             'command':['--client-mod','/saved/private-loader.jar']}
+        report={'artifacts':{'/saved/private-loader.jar':'a'*64}}
+        self.assertEqual(['publisher OptiFine archive missing or wrong for exact stack'],
+                         matrix.publisher_optifine_gaps(row,report))
+        row['command']=['--client-mod','/saved/'+filename]
+        report['artifacts']={'/old-tmp/'+filename:digest}
+        self.assertEqual([],matrix.publisher_optifine_gaps(row,report))
+        report['artifacts']={'/old-tmp/'+filename:'b'*64}
+        self.assertEqual(['publisher OptiFine archive missing or wrong for exact stack'],
+                         matrix.publisher_optifine_gaps(row,report))
 
     def test_green_run_needs_exact_artifact_and_fresh_reviewed_captures(self):
         required = dict(loader_uid='net.fabricmc.fabric-loader', loader_version='0.18.4',
@@ -227,6 +267,25 @@ class EvidenceTests(unittest.TestCase):
             self.assertIn('visual review incomplete', evidence.audit(root, required))
             (root / 'wraith-night.png').write_bytes(b'replaced pixels')
             self.assertIn('capture hash mismatch: wraith-night.png', evidence.audit(root, required))
+
+    def test_saved_artifact_path_may_move_without_changing_identity(self):
+        required=dict(loader_uid='net.minecraftforge',loader_version='47.4.10',mode='baseline',
+                      artifacts={'/durable/mod.jar':'a'*64},captures=[])
+        report=dict(required,status='captures_complete',clean_client_exit=True,
+                    framebuffer='1280x720x24',wayland_unset=True,audio_backend='ALSOFT_DRIVERS=null',
+                    visual_verdict='pass',commands=[{'accepted':True}],
+                    live_shader_states=[{'active':False}],artifacts={'/cleared-tmp/mod.jar':'a'*64})
+        with tempfile.TemporaryDirectory() as work:
+            root=Path(work)
+            def audit():
+                (root/'report.json').write_text(json.dumps(report))
+                return evidence.audit(root,required)
+            self.assertEqual([],audit())
+            report['artifacts']['/cleared-tmp/extra.jar']='b'*64
+            self.assertIn('unexpected or missing runtime artifact',audit())
+            del report['artifacts']['/cleared-tmp/extra.jar']
+            report['artifacts']['/cleared-tmp/mod.jar']='b'*64
+            self.assertIn('artifact hash mismatch: /durable/mod.jar',audit())
 
 
 if __name__ == '__main__': unittest.main()

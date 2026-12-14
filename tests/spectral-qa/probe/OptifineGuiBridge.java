@@ -88,6 +88,9 @@ public final class OptifineGuiBridge {
                     replacement = Boolean.getBoolean("usefulToolsSpectralPublisherEncoder262")
                             ? classes.get(name) : publicGlCommandEncoder(original, classes.get(name));
                 } else if (name.equals("com/mojang/blaze3d/opengl/GlStateManager")
+                        && Boolean.getBoolean("usefulToolsSpectralResyncGlStateProgram262")) {
+                    replacement = resyncPublisherGlStateProgram(classes.get(name));
+                } else if (name.equals("com/mojang/blaze3d/opengl/GlStateManager")
                         && Boolean.getBoolean("usefulToolsSpectralForceProgramBind262")) {
                     replacement = forcePublisherProgramBind(classes.get(name));
                 } else if (name.equals("com/mojang/blaze3d/pipeline/RenderTarget")) {
@@ -135,10 +138,21 @@ public final class OptifineGuiBridge {
                         && Boolean.getBoolean("usefulToolsSpectralFramePass262")) {
                     replacement = forge262FramePass(classes.get(name));
                 } else if (name.equals("net/optifine/shaders/Shaders")
-                        && Boolean.getBoolean("usefulToolsSpectralAllowPack262")) {
-                    replacement = enablePublisherPack262(classes.get(name));
+                        && (Boolean.getBoolean("usefulToolsSpectralAllowPack262")
+                            || Boolean.getBoolean("usefulToolsSpectralTraceProgramCache262"))) {
+                    replacement = Boolean.getBoolean("usefulToolsSpectralAllowPack262")
+                            ? enablePublisherPack262(classes.get(name)) : classes.get(name);
                     if (Boolean.getBoolean("usefulToolsSpectralTraceComposite262"))
                         replacement = tracePublisherComposite(replacement);
+                    if (Boolean.getBoolean("usefulToolsSpectralTraceProgramCache262"))
+                        replacement = tracePublisherProgramCache(replacement);
+                } else if (name.equals("net/optifine/shaders/uniform/ShaderUniform4f")
+                        && Boolean.getBoolean("usefulToolsSpectralTraceEntityColor262")) {
+                    replacement = traceEntityColorWrite(classes.get(name));
+                } else if ((name.equals("net/optifine/shaders/uniform/ShaderUniform1i")
+                        || name.equals("net/optifine/shaders/uniform/ShaderUniform4f"))
+                        && Boolean.getBoolean("usefulToolsSpectralTraceUniformProgram262")) {
+                    replacement = traceUniformProgram(classes.get(name), name);
                 }
                 if (replacement == null) return null;
                 synchronized (evidence) {
@@ -167,9 +181,161 @@ public final class OptifineGuiBridge {
         return previous;
     }
 
+    /** Observe the exact publisher same-Program return without changing its binding. */
+    private static byte[] tracePublisherProgramCache(byte[] publisherBytes) {
+        if (publisherBytes == null) throw new IllegalStateException("Publisher Shaders donor absent");
+        ClassNode type = new ClassNode();
+        new ClassReader(publisherBytes).accept(type, 0);
+        if (!type.name.equals("net/optifine/shaders/Shaders"))
+            throw new IllegalStateException("Publisher Shaders owner changed");
+        for (FieldNode field : type.fields)
+            if (field.name.startsWith("usefulToolsCachedProgramTrace"))
+                throw new IllegalStateException("Publisher cache trace already installed");
+        type.fields.add(new FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC,
+                "usefulToolsCachedProgramTraceSamples", "I", null, null));
+        type.fields.add(new FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC,
+                "usefulToolsCachedProgramTraceMismatches", "I", null, null));
+        MethodNode helper = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC,
+                "usefulToolsTraceCachedProgram", "(Lnet/optifine/shaders/Program;)V", null, null);
+        LabelNode mismatch = new LabelNode();
+        LabelNode log = new LabelNode();
+        LabelNode done = new LabelNode();
+        var code = helper.instructions;
+        code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/optifine/shaders/Program",
+                "getId", "()I", false));
+        code.add(new VarInsnNode(Opcodes.ISTORE, 1));
+        code.add(new LdcInsnNode(35725));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL11",
+                "glGetInteger", "(I)I", false));
+        code.add(new VarInsnNode(Opcodes.ISTORE, 2));
+        code.add(new VarInsnNode(Opcodes.ILOAD, 1));
+        code.add(new VarInsnNode(Opcodes.ILOAD, 2));
+        code.add(new JumpInsnNode(Opcodes.IF_ICMPNE, mismatch));
+        code.add(new FieldInsnNode(Opcodes.GETSTATIC, type.name,
+                "usefulToolsCachedProgramTraceSamples", "I"));
+        code.add(new LdcInsnNode(8));
+        code.add(new JumpInsnNode(Opcodes.IF_ICMPGE, done));
+        code.add(new FieldInsnNode(Opcodes.GETSTATIC, type.name,
+                "usefulToolsCachedProgramTraceSamples", "I"));
+        code.add(new InsnNode(Opcodes.ICONST_1));
+        code.add(new InsnNode(Opcodes.IADD));
+        code.add(new FieldInsnNode(Opcodes.PUTSTATIC, type.name,
+                "usefulToolsCachedProgramTraceSamples", "I"));
+        code.add(new JumpInsnNode(Opcodes.GOTO, log));
+        code.add(mismatch);
+        code.add(new FieldInsnNode(Opcodes.GETSTATIC, type.name,
+                "usefulToolsCachedProgramTraceMismatches", "I"));
+        code.add(new LdcInsnNode(64));
+        code.add(new JumpInsnNode(Opcodes.IF_ICMPGE, done));
+        code.add(new FieldInsnNode(Opcodes.GETSTATIC, type.name,
+                "usefulToolsCachedProgramTraceMismatches", "I"));
+        code.add(new InsnNode(Opcodes.ICONST_1));
+        code.add(new InsnNode(Opcodes.IADD));
+        code.add(new FieldInsnNode(Opcodes.PUTSTATIC, type.name,
+                "usefulToolsCachedProgramTraceMismatches", "I"));
+        code.add(log);
+        code.add(new TypeInsnNode(Opcodes.NEW, "java/lang/StringBuilder"));
+        code.add(new InsnNode(Opcodes.DUP));
+        code.add(new LdcInsnNode("SPECTRAL_OPTIFINE_CACHE_RETURN expected="));
+        code.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/StringBuilder",
+                "<init>", "(Ljava/lang/String;)V", false));
+        code.add(new VarInsnNode(Opcodes.ILOAD, 1));
+        code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder",
+                "append", "(I)Ljava/lang/StringBuilder;", false));
+        code.add(new LdcInsnNode(" actual="));
+        code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder",
+                "append", "(Ljava/lang/String;)Ljava/lang/StringBuilder;", false));
+        code.add(new VarInsnNode(Opcodes.ILOAD, 2));
+        code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder",
+                "append", "(I)Ljava/lang/StringBuilder;", false));
+        if (Boolean.getBoolean("usefulToolsSpectralTraceGlStateCache262")) {
+            code.add(new LdcInsnNode(" cached="));
+            code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder",
+                    "append", "(Ljava/lang/String;)Ljava/lang/StringBuilder;", false));
+            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                    "com/mojang/blaze3d/opengl/GlStateManager", "getProgram", "()I", false));
+            code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder",
+                    "append", "(I)Ljava/lang/StringBuilder;", false));
+        }
+        code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder",
+                "toString", "()Ljava/lang/String;", false));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "net/optifine/shaders/SMCLog",
+                "info", "(Ljava/lang/String;)V", false));
+        code.add(done);
+        code.add(new InsnNode(Opcodes.RETURN));
+        type.methods.add(helper);
+        int patched = 0;
+        for (MethodNode method : type.methods) {
+            if (!method.name.equals("useProgram")
+                    || !method.desc.equals("(Lnet/optifine/shaders/Program;)V")) continue;
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (instruction.getOpcode() != Opcodes.RETURN) continue;
+                AbstractInsnNode previous = instruction.getPrevious();
+                while (previous != null && previous.getOpcode() < 0) previous = previous.getPrevious();
+                if (!(previous instanceof JumpInsnNode jump)
+                        || jump.getOpcode() != Opcodes.IF_ACMPNE) continue;
+                var trace = new org.objectweb.asm.tree.InsnList();
+                trace.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                trace.add(new MethodInsnNode(Opcodes.INVOKESTATIC, type.name,
+                        "usefulToolsTraceCachedProgram", "(Lnet/optifine/shaders/Program;)V", false));
+                if (Boolean.getBoolean("usefulToolsSpectralBindPositiveProgramOnReturn262")) {
+                    // Do not disturb ProgramNone's native-program fallback. When a
+                    // native pass displaced a positive shader program, restore
+                    // only its binding before the publisher's cached return.
+                    LabelNode noBind = new LabelNode();
+                    trace.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/optifine/shaders/Program",
+                            "getId", "()I", false));
+                    trace.add(new JumpInsnNode(Opcodes.IFLE, noBind));
+                    trace.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/optifine/shaders/Program",
+                            "getId", "()I", false));
+                    trace.add(new LdcInsnNode(35725));
+                    trace.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL11",
+                            "glGetInteger", "(I)I", false));
+                    trace.add(new JumpInsnNode(Opcodes.IF_ICMPEQ, noBind));
+                    trace.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/optifine/shaders/Program",
+                            "getId", "()I", false));
+                    trace.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "com/mojang/blaze3d/opengl/GlStateManager", "_glUseProgram", "(I)V", false));
+                    trace.add(noBind);
+                }
+                if (Boolean.getBoolean("usefulToolsSpectralResyncProgramCache262")) {
+                    // Re-enter the publisher's existing program transition only
+                    // when the actual GL binding differs from the cached object.
+                    LabelNode stillBound = new LabelNode();
+                    trace.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/optifine/shaders/Program",
+                            "getId", "()I", false));
+                    trace.add(new LdcInsnNode(35725));
+                    trace.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL11",
+                            "glGetInteger", "(I)I", false));
+                    trace.add(new JumpInsnNode(Opcodes.IF_ICMPEQ, stillBound));
+                    trace.add(new JumpInsnNode(Opcodes.GOTO, jump.label));
+                    trace.add(stillBound);
+                }
+                method.instructions.insertBefore(instruction, trace);
+                patched++;
+            }
+        }
+        if (patched != 1) throw new IllegalStateException("Exact same-Program return changed: " + patched);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS) {
+            @Override protected String getCommonSuperClass(String first, String second) {
+                return "java/lang/Object";
+            }
+        };
+        type.accept(writer);
+        return writer.toByteArray();
+    }
+
     /** Remove only K2's unconditional disabled flag; keep normal guard checks. */
     private static byte[] enablePublisherPack262(byte[] publisher) {
         if (publisher == null) throw new IllegalStateException("Exact publisher Shaders donor absent");
+        // K2 pre5 has only the legitimate conditional Fabulous Graphics rejection.
+        // The pre1 unconditional disable is a different payload-specific shape.
+        if (Boolean.getBoolean("usefulToolsSpectralPre5Compat262")) return publisher;
         ClassNode type = new ClassNode();
         new ClassReader(publisher).accept(type, 0);
         int changed = 0;
@@ -184,9 +350,8 @@ public final class OptifineGuiBridge {
                         || local.var != 2 || value == null || value.getOpcode() != Opcodes.ICONST_1) continue;
                 AbstractInsnNode retainedGuardStore = previousInstruction(value);
                 if (!(retainedGuardStore instanceof VarInsnNode guard)
-                        || guard.getOpcode() != Opcodes.ISTORE || guard.var != 2) {
-                    throw new IllegalStateException("Pinned Fabulous Graphics guard not adjacent to forced-disable flag");
-                }
+                        || guard.getOpcode() != Opcodes.ISTORE || guard.var != 2)
+                    throw new IllegalStateException("Pinned pre1 unconditional disable anchor changed");
                 method.instructions.remove(value);
                 method.instructions.remove(store);
                 changed++;
@@ -1006,6 +1171,18 @@ public final class OptifineGuiBridge {
             changed++;
         }
         if (changed != 1) throw new IllegalStateException("Pinned HUD projection field absent or duplicated");
+        if (Boolean.getBoolean("usefulToolsSpectralPre5Compat262")) {
+            int bufferFields = 0;
+            for (FieldNode field : type.fields) if (field.name.equals("hud3dProjectionMatrixBuffer")) {
+                if (!field.desc.equals("Lnet/minecraft/client/renderer/ProjectionMatrixBuffer;"))
+                    throw new IllegalStateException("Pinned HUD 3D projection buffer type changed");
+                field.access = (field.access & ~(Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PUBLIC;
+                bufferFields++;
+            }
+            if (bufferFields != 1)
+                throw new IllegalStateException("Pinned HUD 3D projection buffer absent or duplicated");
+            addPre5HandRenderer(type, publisher);
+        }
         if (Boolean.getBoolean("usefulToolsSpectralFramePass262"))
             addNativeShaderFrameLifecycle(type);
         // The premain agent runs outside the Minecraft module class loader.
@@ -1017,6 +1194,89 @@ public final class OptifineGuiBridge {
         };
         type.accept(writer);
         return addPublisherMethods(writer.toByteArray(), publisher, "getRenderDistance()I");
+    }
+
+    private static void addPre5HandRenderer(ClassNode target, byte[] publisherBytes) {
+        if (publisherBytes == null) throw new IllegalStateException("K2 pre5 GameRenderer donor absent");
+        ClassNode donor = new ClassNode();
+        new ClassReader(publisherBytes).accept(donor, 0);
+        if (!donor.name.equals(target.name)) throw new IllegalStateException("K2 pre5 GameRenderer donor changed");
+        String[] extraFields = { "handStagedVertexBuffer", "handFeatureRenderDispatcher" };
+        for (String name : extraFields) {
+            if (target.fields.stream().anyMatch(field -> field.name.equals(name)))
+                throw new IllegalStateException("Pinned native hand field already exists: " + name);
+            FieldNode field = donor.fields.stream().filter(member -> member.name.equals(name))
+                    .findFirst().orElseThrow();
+            target.fields.add(field);
+        }
+        String[] extraMethods = {
+                "getHandAndScreenSubmitNodeStorage()Lnet/minecraft/client/renderer/SubmitNodeStorage;",
+                "getHandStagedVertexBuffer()Lnet/minecraft/client/renderer/StagedVertexBuffer;",
+                "getHandFeatureRenderDispatcher()Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher;",
+                "renderItemInHand(Lnet/minecraft/client/renderer/state/level/CameraRenderState;FLorg/joml/Matrix4fc;Z)V",
+                "lambda$new$0()Ljava/lang/String;" };
+        for (String signature : extraMethods) {
+            if (target.methods.stream().anyMatch(method -> (method.name + method.desc).equals(signature)))
+                throw new IllegalStateException("Pinned native hand method already exists: " + signature);
+            MethodNode method = donor.methods.stream().filter(member ->
+                    (member.name + member.desc).equals(signature)).findFirst().orElseThrow();
+            target.methods.add(method);
+        }
+        MethodNode nativeConstructor = target.methods.stream().filter(method -> method.name.equals("<init>"))
+                .findFirst().orElseThrow();
+        MethodNode donorConstructor = donor.methods.stream().filter(method -> method.name.equals("<init>"))
+                .findFirst().orElseThrow();
+        AbstractInsnNode donorTail = null;
+        for (AbstractInsnNode instruction : donorConstructor.instructions) {
+            if (instruction instanceof FieldInsnNode field && field.getOpcode() == Opcodes.PUTFIELD
+                    && field.owner.equals(target.name) && field.name.equals("mainRenderTarget")) {
+                if (donorTail != null) throw new IllegalStateException("Publisher main target initialized twice");
+                donorTail = instruction;
+            }
+        }
+        if (donorTail == null) throw new IllegalStateException("Publisher main target initializer absent");
+        AbstractInsnNode nativeReturn = null;
+        for (AbstractInsnNode instruction : nativeConstructor.instructions) {
+            if (instruction.getOpcode() == Opcodes.RETURN) {
+                if (nativeReturn != null) throw new IllegalStateException("Pinned native constructor has multiple exits");
+                nativeReturn = instruction;
+            }
+        }
+        if (nativeReturn == null || !(previousInstruction(nativeReturn) instanceof FieldInsnNode field)
+                || !field.owner.equals(target.name) || !field.name.equals("mainRenderTarget"))
+            throw new IllegalStateException("Pinned native constructor tail changed");
+        var tail = new org.objectweb.asm.tree.InsnList();
+        int stagedWrites = 0, dispatcherWrites = 0;
+        for (AbstractInsnNode instruction = donorTail.getNext(); instruction != null; instruction = instruction.getNext()) {
+            if (instruction.getOpcode() == Opcodes.RETURN) break;
+            if (instruction.getOpcode() < 0) continue;
+            if (instruction instanceof FieldInsnNode tailField && tailField.getOpcode() == Opcodes.PUTFIELD) {
+                if (tailField.name.equals("handStagedVertexBuffer")) stagedWrites++;
+                if (tailField.name.equals("handFeatureRenderDispatcher")) dispatcherWrites++;
+            }
+            tail.add(instruction.clone(new HashMap<org.objectweb.asm.tree.LabelNode, org.objectweb.asm.tree.LabelNode>()));
+        }
+        if (stagedWrites != 1 || dispatcherWrites != 1)
+            throw new IllegalStateException("K2 pre5 hand constructor initialization changed");
+        nativeConstructor.instructions.insertBefore(nativeReturn, tail);
+        MethodNode render = target.methods.stream().filter(method -> method.name.equals("render")
+                && method.desc.equals("(Lnet/minecraft/client/DeltaTracker;Z)V"))
+                .findFirst().orElseThrow();
+        int poolFinish = 0;
+        for (AbstractInsnNode instruction : render.instructions.toArray())
+            if (instruction instanceof MethodInsnNode call && call.name.equals("endFrame")
+                    && call.owner.equals("com/mojang/blaze3d/resource/CrossFrameResourcePool")
+                    && call.desc.equals("()V")) {
+                var finish = new org.objectweb.asm.tree.InsnList();
+                finish.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                finish.add(new FieldInsnNode(Opcodes.GETFIELD, target.name, "handStagedVertexBuffer",
+                        "Lnet/minecraft/client/renderer/StagedVertexBuffer;"));
+                finish.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                        "net/minecraft/client/renderer/StagedVertexBuffer", "endFrame", "()V", false));
+                render.instructions.insert(instruction, finish);
+                poolFinish++;
+            }
+        if (poolFinish != 1) throw new IllegalStateException("Pinned native resource-pool frame finish changed");
     }
 
     private static byte[] publicGlCommandEncoder(byte[] original, byte[] publisherBytes) {
@@ -1071,6 +1331,94 @@ public final class OptifineGuiBridge {
         return writer.toByteArray();
     }
 
+    /** Repair only a proven stale publisher integer cache at its own bind site. */
+    private static byte[] resyncPublisherGlStateProgram(byte[] publisherBytes) {
+        if (publisherBytes == null) throw new IllegalStateException("Publisher GL state manager absent");
+        ClassNode type = new ClassNode();
+        new ClassReader(publisherBytes).accept(type, 0);
+        if (!type.name.equals("com/mojang/blaze3d/opengl/GlStateManager"))
+            throw new IllegalStateException("Publisher GL state manager owner changed");
+        type.fields.add(new FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC,
+                "usefulToolsGlStateResyncCount", "I", null, null));
+        MethodNode logger = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC,
+                "usefulToolsLogGlStateResync", "(II)V", null, null);
+        LabelNode done = new LabelNode();
+        var log = logger.instructions;
+        log.add(new FieldInsnNode(Opcodes.GETSTATIC, type.name, "usefulToolsGlStateResyncCount", "I"));
+        log.add(new LdcInsnNode(64));
+        log.add(new JumpInsnNode(Opcodes.IF_ICMPGE, done));
+        log.add(new FieldInsnNode(Opcodes.GETSTATIC, type.name, "usefulToolsGlStateResyncCount", "I"));
+        log.add(new InsnNode(Opcodes.ICONST_1));
+        log.add(new InsnNode(Opcodes.IADD));
+        log.add(new FieldInsnNode(Opcodes.PUTSTATIC, type.name, "usefulToolsGlStateResyncCount", "I"));
+        log.add(new TypeInsnNode(Opcodes.NEW, "java/lang/StringBuilder"));
+        log.add(new InsnNode(Opcodes.DUP));
+        log.add(new LdcInsnNode("SPECTRAL_GLSTATE_CACHE_RESYNC requested="));
+        log.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/StringBuilder", "<init>",
+                "(Ljava/lang/String;)V", false));
+        log.add(new VarInsnNode(Opcodes.ILOAD, 0));
+        log.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                "(I)Ljava/lang/StringBuilder;", false));
+        log.add(new LdcInsnNode(" actual="));
+        log.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                "(Ljava/lang/String;)Ljava/lang/StringBuilder;", false));
+        log.add(new VarInsnNode(Opcodes.ILOAD, 1));
+        log.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                "(I)Ljava/lang/StringBuilder;", false));
+        log.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "toString",
+                "()Ljava/lang/String;", false));
+        log.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "net/optifine/shaders/SMCLog", "info",
+                "(Ljava/lang/String;)V", false));
+        log.add(done);
+        log.add(new InsnNode(Opcodes.RETURN));
+        type.methods.add(logger);
+        int patched = 0;
+        for (MethodNode method : type.methods) {
+            if (!method.name.equals("_glUseProgram") || !method.desc.equals("(I)V")) continue;
+            int nativeBinds = 0;
+            int cacheWrites = 0;
+            for (AbstractInsnNode instruction : method.instructions) {
+                if (instruction instanceof MethodInsnNode call && call.owner.equals("org/lwjgl/opengl/GL33C")
+                        && call.name.equals("glUseProgram") && call.desc.equals("(I)V")) nativeBinds++;
+                if (instruction instanceof FieldInsnNode field && field.getOpcode() == Opcodes.PUTSTATIC
+                        && field.owner.equals(type.name) && field.name.equals("glProgram")) cacheWrites++;
+            }
+            if (nativeBinds != 1 || cacheWrites != 1)
+                throw new IllegalStateException("Publisher GL bind/update shape changed");
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (instruction.getOpcode() != Opcodes.RETURN) continue;
+                AbstractInsnNode previous = previousInstruction(instruction);
+                if (!(previous instanceof JumpInsnNode jump)
+                        || jump.getOpcode() != Opcodes.IF_ICMPNE) continue;
+                LabelNode stillBound = new LabelNode();
+                var check = new org.objectweb.asm.tree.InsnList();
+                check.add(new LdcInsnNode(35725));
+                check.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL11",
+                        "glGetInteger", "(I)I", false));
+                check.add(new VarInsnNode(Opcodes.ISTORE, 1));
+                check.add(new VarInsnNode(Opcodes.ILOAD, 1));
+                check.add(new VarInsnNode(Opcodes.ILOAD, 0));
+                check.add(new JumpInsnNode(Opcodes.IF_ICMPEQ, stillBound));
+                check.add(new VarInsnNode(Opcodes.ILOAD, 0));
+                check.add(new VarInsnNode(Opcodes.ILOAD, 1));
+                check.add(new MethodInsnNode(Opcodes.INVOKESTATIC, type.name,
+                        "usefulToolsLogGlStateResync", "(II)V", false));
+                check.add(new JumpInsnNode(Opcodes.GOTO, jump.label));
+                check.add(stillBound);
+                method.instructions.insertBefore(instruction, check);
+                patched++;
+            }
+        }
+        if (patched != 1) throw new IllegalStateException("Publisher cached GL bind return changed: " + patched);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS) {
+            @Override protected String getCommonSuperClass(String first, String second) {
+                return "java/lang/Object";
+            }
+        };
+        type.accept(writer);
+        return writer.toByteArray();
+    }
+
     private static byte[] forcePublisherProgramBind(byte[] publisherBytes) {
         if (publisherBytes == null) throw new IllegalStateException("Publisher GL state manager absent");
         ClassNode type = new ClassNode();
@@ -1093,6 +1441,232 @@ public final class OptifineGuiBridge {
         }
         if (patched != 1) throw new IllegalStateException("Publisher program binder absent");
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        type.accept(writer);
+        return writer.toByteArray();
+    }
+
+    private static void appendProbeInt(org.objectweb.asm.tree.InsnList code, String label, int local) {
+        code.add(new LdcInsnNode(label));
+        code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                "(Ljava/lang/String;)Ljava/lang/StringBuilder;", false));
+        code.add(new VarInsnNode(Opcodes.ILOAD, local));
+        code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                "(I)Ljava/lang/StringBuilder;", false));
+    }
+
+    /** Read-only probe at the exact publisher entityColor glUniform4f call. */
+    private static byte[] traceEntityColorWrite(byte[] publisherBytes) {
+        if (publisherBytes == null) throw new IllegalStateException("Publisher ShaderUniform4f donor absent");
+        ClassNode type = new ClassNode();
+        new ClassReader(publisherBytes).accept(type, 0);
+        if (!type.name.equals("net/optifine/shaders/uniform/ShaderUniform4f"))
+            throw new IllegalStateException("Publisher uniform owner changed");
+        type.fields.add(new FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC,
+                "usefulToolsEntityColorSampleCount", "I", null, null));
+        MethodNode helper = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC,
+                "usefulToolsTraceEntityColor", "(Ljava/lang/String;II)V", null, null);
+        var code = helper.instructions;
+        LabelNode done = new LabelNode();
+        LabelNode expectedQueryDone = new LabelNode();
+        LabelNode actualQueryDone = new LabelNode();
+        code.add(new LdcInsnNode("entityColor"));
+        code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/String", "equals",
+                "(Ljava/lang/Object;)Z", false));
+        code.add(new JumpInsnNode(Opcodes.IFEQ, done));
+        code.add(new FieldInsnNode(Opcodes.GETSTATIC, type.name, "usefulToolsEntityColorSampleCount", "I"));
+        code.add(new LdcInsnNode(64));
+        code.add(new JumpInsnNode(Opcodes.IF_ICMPGE, done));
+        code.add(new FieldInsnNode(Opcodes.GETSTATIC, type.name, "usefulToolsEntityColorSampleCount", "I"));
+        code.add(new InsnNode(Opcodes.ICONST_1));
+        code.add(new InsnNode(Opcodes.IADD));
+        code.add(new FieldInsnNode(Opcodes.PUTSTATIC, type.name, "usefulToolsEntityColorSampleCount", "I"));
+        code.add(new LdcInsnNode(35725));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL11", "glGetInteger",
+                "(I)I", false));
+        code.add(new VarInsnNode(Opcodes.ISTORE, 3));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "com/mojang/blaze3d/opengl/GlStateManager",
+                "getProgram", "()I", false));
+        code.add(new VarInsnNode(Opcodes.ISTORE, 4));
+        code.add(new InsnNode(Opcodes.ICONST_M1));
+        code.add(new VarInsnNode(Opcodes.ISTORE, 5));
+        code.add(new InsnNode(Opcodes.ICONST_M1));
+        code.add(new VarInsnNode(Opcodes.ISTORE, 6));
+        code.add(new VarInsnNode(Opcodes.ILOAD, 1));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL20", "glIsProgram",
+                "(I)Z", false));
+        code.add(new JumpInsnNode(Opcodes.IFEQ, expectedQueryDone));
+        code.add(new VarInsnNode(Opcodes.ILOAD, 1));
+        code.add(new LdcInsnNode(35714));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL20", "glGetProgrami",
+                "(II)I", false));
+        code.add(new JumpInsnNode(Opcodes.IFEQ, expectedQueryDone));
+        code.add(new VarInsnNode(Opcodes.ILOAD, 1));
+        code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL20",
+                "glGetUniformLocation", "(ILjava/lang/CharSequence;)I", false));
+        code.add(new VarInsnNode(Opcodes.ISTORE, 5));
+        code.add(expectedQueryDone);
+        code.add(new VarInsnNode(Opcodes.ILOAD, 3));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL20", "glIsProgram",
+                "(I)Z", false));
+        code.add(new JumpInsnNode(Opcodes.IFEQ, actualQueryDone));
+        code.add(new VarInsnNode(Opcodes.ILOAD, 3));
+        code.add(new LdcInsnNode(35714));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL20", "glGetProgrami",
+                "(II)I", false));
+        code.add(new JumpInsnNode(Opcodes.IFEQ, actualQueryDone));
+        code.add(new VarInsnNode(Opcodes.ILOAD, 3));
+        code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL20",
+                "glGetUniformLocation", "(ILjava/lang/CharSequence;)I", false));
+        code.add(new VarInsnNode(Opcodes.ISTORE, 6));
+        code.add(actualQueryDone);
+        code.add(new TypeInsnNode(Opcodes.NEW, "java/lang/StringBuilder"));
+        code.add(new InsnNode(Opcodes.DUP));
+        code.add(new LdcInsnNode("SPECTRAL_ENTITYCOLOR_PRE_WRITE"));
+        code.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/StringBuilder", "<init>",
+                "(Ljava/lang/String;)V", false));
+        appendProbeInt(code, " expected=", 1);
+        appendProbeInt(code, " actual=", 3);
+        appendProbeInt(code, " cached=", 4);
+        appendProbeInt(code, " storedLocation=", 2);
+        appendProbeInt(code, " expectedLocation=", 5);
+        appendProbeInt(code, " actualLocation=", 6);
+        code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "toString",
+                "()Ljava/lang/String;", false));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "net/optifine/shaders/SMCLog", "info",
+                "(Ljava/lang/String;)V", false));
+        code.add(done);
+        code.add(new InsnNode(Opcodes.RETURN));
+        type.methods.add(helper);
+        int inserted = 0;
+        for (MethodNode method : type.methods) {
+            if (!method.name.equals("setValue") || !method.desc.equals("(FFFF)V")) continue;
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (!(instruction instanceof MethodInsnNode call) || !call.owner.equals("org/lwjgl/opengl/GL20")
+                        || !call.name.equals("glUniform4f") || !call.desc.equals("(IFFFF)V")) continue;
+                AbstractInsnNode prior = previousInstruction(instruction);
+                for (int index = 4; index >= 1; index--) {
+                    if (!(prior instanceof VarInsnNode variable) || variable.getOpcode() != Opcodes.FLOAD
+                            || variable.var != index)
+                        throw new IllegalStateException("Publisher uniform write arguments changed");
+                    prior = previousInstruction(prior);
+                }
+                if (!(prior instanceof VarInsnNode location) || location.getOpcode() != Opcodes.ILOAD
+                        || location.var != 7)
+                    throw new IllegalStateException("Publisher uniform location local changed");
+                var trace = new org.objectweb.asm.tree.InsnList();
+                trace.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, type.name, "getName",
+                        "()Ljava/lang/String;", false));
+                trace.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, type.name, "getProgram", "()I", false));
+                trace.add(new VarInsnNode(Opcodes.ILOAD, 7));
+                trace.add(new MethodInsnNode(Opcodes.INVOKESTATIC, type.name, "usefulToolsTraceEntityColor",
+                        "(Ljava/lang/String;II)V", false));
+                method.instructions.insertBefore(prior, trace);
+                inserted++;
+            }
+        }
+        if (inserted != 1) throw new IllegalStateException("Exact entityColor write anchor changed: " + inserted);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS) {
+            @Override protected String getCommonSuperClass(String first, String second) {
+                return "java/lang/Object";
+            }
+        };
+        type.accept(writer);
+        return writer.toByteArray();
+    }
+
+    /** Diagnostic only: read the actual GL binding before a publisher uniform write. */
+    private static byte[] traceUniformProgram(byte[] publisherBytes, String name) {
+        if (publisherBytes == null) throw new IllegalStateException("Publisher uniform donor absent: " + name);
+        ClassNode type = new ClassNode();
+        new ClassReader(publisherBytes).accept(type, 0);
+        if (!type.name.equals(name)) throw new IllegalStateException("Publisher uniform owner changed: " + name);
+        if (type.fields.stream().anyMatch(field -> field.name.equals("usefulToolsUniformSampleCount")))
+            throw new IllegalStateException("Uniform trace field already present");
+        type.fields.add(new FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "usefulToolsUniformSampleCount",
+                "I", null, null));
+        String descriptor = name.endsWith("ShaderUniform1i") ? "(I)V" : "(FFFF)V";
+        String setter = name.endsWith("ShaderUniform1i") ? "glUniform1i" : "glUniform4f";
+        int inserted = 0;
+        for (MethodNode method : type.methods) {
+            if (!method.name.equals("setValue") || !method.desc.equals(descriptor)) continue;
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (!(instruction instanceof MethodInsnNode call)
+                        || !call.owner.equals(type.name) || !call.name.equals("flushRenderBuffers")
+                        || !call.desc.equals("()V")) continue;
+                int expected = method.maxLocals;
+                int actual = expected + 1;
+                method.maxLocals += 2;
+                var trace = new org.objectweb.asm.tree.InsnList();
+                LabelNode done = new LabelNode();
+                trace.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, type.name, "getProgram", "()I", false));
+                trace.add(new VarInsnNode(Opcodes.ISTORE, expected));
+                trace.add(new LdcInsnNode(35725));
+                trace.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL11", "glGetInteger",
+                        "(I)I", false));
+                trace.add(new VarInsnNode(Opcodes.ISTORE, actual));
+                trace.add(new FieldInsnNode(Opcodes.GETSTATIC, type.name, "usefulToolsUniformSampleCount", "I"));
+                trace.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.BIPUSH, 20));
+                trace.add(new JumpInsnNode(Opcodes.IF_ICMPGE, done));
+                trace.add(new FieldInsnNode(Opcodes.GETSTATIC, type.name, "usefulToolsUniformSampleCount", "I"));
+                trace.add(new InsnNode(Opcodes.ICONST_1));
+                trace.add(new InsnNode(Opcodes.IADD));
+                trace.add(new FieldInsnNode(Opcodes.PUTSTATIC, type.name, "usefulToolsUniformSampleCount", "I"));
+                trace.add(new LdcInsnNode("SpectralUniformTrace"));
+                trace.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/slf4j/LoggerFactory", "getLogger",
+                        "(Ljava/lang/String;)Lorg/slf4j/Logger;", false));
+                trace.add(new TypeInsnNode(Opcodes.NEW, "java/lang/StringBuilder"));
+                trace.add(new InsnNode(Opcodes.DUP));
+                trace.add(new LdcInsnNode("SPECTRAL_UNIFORM_PROGRAM_WRITE " + setter + " name="));
+                trace.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/StringBuilder", "<init>",
+                        "(Ljava/lang/String;)V", false));
+                trace.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, type.name, "getName",
+                        "()Ljava/lang/String;", false));
+                trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                        "(Ljava/lang/String;)Ljava/lang/StringBuilder;", false));
+                trace.add(new LdcInsnNode(" expected="));
+                trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                        "(Ljava/lang/String;)Ljava/lang/StringBuilder;", false));
+                trace.add(new VarInsnNode(Opcodes.ILOAD, expected));
+                trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                        "(I)Ljava/lang/StringBuilder;", false));
+                trace.add(new LdcInsnNode(" actual="));
+                trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                        "(Ljava/lang/String;)Ljava/lang/StringBuilder;", false));
+                trace.add(new VarInsnNode(Opcodes.ILOAD, actual));
+                trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                        "(I)Ljava/lang/StringBuilder;", false));
+                trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "toString",
+                        "()Ljava/lang/String;", false));
+                trace.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, "org/slf4j/Logger", "info",
+                        "(Ljava/lang/String;)V", true));
+                trace.add(done);
+                LabelNode bound = new LabelNode();
+                trace.add(new VarInsnNode(Opcodes.ILOAD, expected));
+                trace.add(new VarInsnNode(Opcodes.ILOAD, actual));
+                trace.add(new JumpInsnNode(Opcodes.IF_ICMPEQ, bound));
+                trace.add(new VarInsnNode(Opcodes.ILOAD, expected));
+                trace.add(new JumpInsnNode(Opcodes.IFLE, bound));
+                trace.add(new VarInsnNode(Opcodes.ILOAD, expected));
+                trace.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL20", "glUseProgram",
+                        "(I)V", false));
+                trace.add(bound);
+                method.instructions.insert(call, trace);
+                inserted++;
+            }
+        }
+        if (inserted != 1) throw new IllegalStateException("Exact uniform flush anchor changed: " + name);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS) {
+            @Override protected String getCommonSuperClass(String first, String second) {
+                return "java/lang/Object";
+            }
+        };
         type.accept(writer);
         return writer.toByteArray();
     }
@@ -1374,8 +1948,14 @@ public final class OptifineGuiBridge {
     private static boolean selected(String name) {
         if (name.equals("net/minecraft/client/renderer/texture/MipmapGenerator")
                 || name.equals("net/minecraft/world/level/block/state/BlockState")
+                || (name.equals("net/optifine/shaders/uniform/ShaderUniform4f")
+                    && Boolean.getBoolean("usefulToolsSpectralTraceEntityColor262"))
+                || ((name.equals("net/optifine/shaders/uniform/ShaderUniform1i")
+                    || name.equals("net/optifine/shaders/uniform/ShaderUniform4f"))
+                    && Boolean.getBoolean("usefulToolsSpectralTraceUniformProgram262"))
                 || (name.equals("net/optifine/shaders/Shaders")
-                    && Boolean.getBoolean("usefulToolsSpectralAllowPack262"))) return true;
+                    && (Boolean.getBoolean("usefulToolsSpectralAllowPack262")
+                        || Boolean.getBoolean("usefulToolsSpectralTraceProgramCache262")))) return true;
         return name.equals("net/minecraft/client/renderer/texture/SpriteContents")
                 || name.equals("net/minecraft/client/gui/GuiGraphicsExtractor")
                 || name.equals("net/minecraft/client/renderer/state/level/BlockOutlineRenderState")

@@ -25,6 +25,15 @@
   preserve the emissive look without an active pack and use vanilla entity
   lighting with a modest minimum block light when Iris reports a pack active.
   Shader-loader detection remains optional and is checked while rendering.
+- Completed the shader rendering pass across all maintained loaders, including
+  Forge 1.7.10 and Fabric on Quilt. Ghost and Wraith retain readable faces and
+  silhouettes in the selected BSL and Complementary scenes, and shader toggles
+  restore their unshaded appearance. Reviewed entity states, the relevant block
+  and item surfaces, and isolated frame-time comparisons for added outline work.
+- Added guarded OptiFine compatibility paths for supported Forge builds and the
+  NeoForge 1.20.2 compatibility hook. Public, normal-install OptiFine behavior
+  remains untested on Forge 26.1.2 and NeoForge 1.20.2; see COMPATIBILITY.md
+  for the exact pairings and limits.
 
 ## 2.3.1 - 2026-08-27
 

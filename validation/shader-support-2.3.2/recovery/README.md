@@ -1,12 +1,20 @@
+## Current bookkeeping and delivery status — December 8, 2026
+
+Selected validation is **60/60 stack requirements across 21/21 runtimes**.
+Two generic NeoForge records remain historical placeholders, excluded by explicit
+selection indices rather than counted as unfinished required stacks. All selected
+stack hashes are retained. **Normal-installation qualification remains incomplete:**
+the accepted private bridge/donor setups are not evidence that users can install
+only the normal mod and published dependencies. Necessary owned compatibility
+fixes must be integrated and automatically gated on compatible optional OptiFine,
+or replaced by a published runtime that works without them. See the
+[current handoff](implementation/README.md) and
+[installation decision](../../../COMPATIBILITY.md#optifine-installation-decision-december-8-2026).
+Older completion statements below refer to recorded validation configurations.
+
 # Ghost/Wraith recovery audit — October 4, 2026
 
-The project-wide shader goal remains **incomplete**. The quoted correction describes partial coverage; it does not meet the repository's completion contract. `acceptance-matrix.json` retains all 16 maintained artifacts and five Fabric-on-Quilt rows. No target, stack or acceptance requirement was waived. Several gaps were recoverable harness/research problems, as the fresh results below demonstrate.
-
-The [matrix expansion audit](implementation/research/acceptance-matrix-explicit-stacks-20261008.json)
-retains all 47 prior stack checks and adds 13 explicit, incomplete checks for
-the named NeoForge/Forge OptiFine and Zenkai configurations. The matrix now has
-60 stack checks across the same 21 target rows; the added checks record
-requirements, not completed validation.
+**Current status, December 8, 2026:** all **60/60 selected stack checks** are accepted. The two generic 1.20.2 NeoForge placeholder records remain incomplete historical bookkeeping outside that selected set. The final original-60 mapping and evidence reconciliation is [here](implementation/research/remedy-01a25559-neoforge-optifine/original-60-final-reconciliation-20261208.json); the two selected Forge 26.2 OptiFine rows have hash-linked compositions for [BSL 10.1.2](implementation/research/remedy-01a25559-neoforge-optifine/forge262-bsl-selected-stack-composition-20261208.json) and [Complementary Reimagined 5.7.1](implementation/research/remedy-01a25559-neoforge-optifine/forge262-complementary-selected-stack-composition-20261208.json). Their identity explicitly includes the publisher K2 pre5 binary and private compatibility bridge/donor. The matrix retains all 62 records and reports 60 selected complete plus those two placeholders incomplete. Older dated reports below are historical; their totals are not the current queue.
 
 ## Current checkout update — October 8, 2026
 

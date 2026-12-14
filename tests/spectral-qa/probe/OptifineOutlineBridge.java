@@ -48,7 +48,12 @@ public final class OptifineOutlineBridge {
     if(name.equals("net/minecraft/client/renderer/RenderStateShard")) {
      ClassNode type=new ClassNode();new ClassReader(original).accept(type,0);String cleanup=null;
      for(MethodNode method:type.methods)if(method.name.equals("<clinit>"))for(AbstractInsnNode instruction:method.instructions) {
-      if(instruction instanceof FieldInsnNode field&&field.getOpcode()==Opcodes.PUTSTATIC&&field.owner.equals(type.name)&&field.name.equals("OUTLINE_TARGET")) {
+      if(instruction instanceof FieldInsnNode field&&field.getOpcode()==Opcodes.PUTSTATIC&&field.owner.equals(type.name)
+          &&field.desc.equals("Lnet/minecraft/client/renderer/RenderStateShard$OutputStateShard;")) {
+       boolean outline=field.name.equals("OUTLINE_TARGET");int lookback=0;
+       for(AbstractInsnNode previous=instruction.getPrevious();previous!=null&&lookback++<8;previous=previous.getPrevious())
+        if(previous instanceof LdcInsnNode constant&&"outline_target".equals(constant.cst))outline=true;
+       if(!outline)continue;
        for(AbstractInsnNode previous=instruction.getPrevious();previous!=null;previous=previous.getPrevious())if(previous instanceof InvokeDynamicInsnNode dynamic) {
         for(Object argument:dynamic.bsmArgs)if(argument instanceof Handle handle&&handle.getOwner().equals(type.name)&&handle.getDesc().equals("()V"))cleanup=handle.getName();
         break;

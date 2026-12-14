@@ -6,15 +6,18 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.instrument.ClassFileTransformer;
 import java.lang.instrument.Instrumentation;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.ProtectionDomain;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import org.objectweb.asm.ClassReader;
@@ -31,6 +34,9 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FrameNode;
+import org.objectweb.asm.tree.LabelNode;
+import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 import org.objectweb.asm.tree.InsnList;
 
@@ -41,6 +47,9 @@ import org.objectweb.asm.tree.InsnList;
 public final class Optifine2612K1AdmissionBridge {
     private static final String DONOR_SHA256 =
             "89b6c8051570cf76259041ea13ca4ae5c0147b303c30d85c78d39a3f6305c633";
+    private static volatile Path damageStateTracePath;
+    private static final AtomicInteger damageStateTraceSamples = new AtomicInteger();
+    private static final AtomicInteger damageLivingTraceSamples = new AtomicInteger();
 
     private Optifine2612K1AdmissionBridge() { }
 
@@ -57,6 +66,23 @@ public final class Optifine2612K1AdmissionBridge {
         Path parent = evidencePath.getParent();
         if (parent == null || !Files.isDirectory(parent)) {
             throw new IllegalArgumentException("Evidence parent must already exist: " + evidencePath);
+        }
+        if (Boolean.getBoolean("usefultools.k1.branchMarkedPipelineIdentityTraceTrial")) {
+            Path tracePath = parent.resolve("k1-outline-identity-miss.txt");
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                String observation = System.getProperty("usefultools.k1.firstOutlineIdentityMiss");
+                try {
+                    Files.writeString(tracePath,
+                            observation == null ? "not_observed\n" : observation + "\n",
+                            StandardCharsets.UTF_8);
+                } catch (IOException exception) {
+                    System.err.println("K1 outline identity trace save failed: " + exception);
+                }
+            }, "useful-tools-k1-outline-identity-trace"));
+        }
+        if (Boolean.getBoolean("usefultools.k1.damageRenderStateTraceTrial")) {
+            damageStateTracePath = parent.resolve("k1-damage-render-state.txt");
+            Files.writeString(damageStateTracePath, "", StandardCharsets.UTF_8);
         }
 
         final Map<String, byte[]> replacements = new HashMap<String, byte[]>();
@@ -159,6 +185,11 @@ public final class Optifine2612K1AdmissionBridge {
                         ? addOptifineEntityDataFields(original)
                         : name.equals("net/minecraft/client/renderer/block/ModelBlockRenderer")
                         ? addModelBlockLightCache(original)
+                        : name.equals("net/optifine/shaders/uniform/ShaderUniformBase")
+                        ? prepareUniformBase(original)
+                        : name.equals("net/optifine/shaders/Shaders")
+                                && Boolean.getBoolean("usefultools.k1.sameProgramRebindTrial")
+                        ? trialRebindUnchangedShaderProgram(original)
                         : name.equals("net/minecraft/core/Direction")
                         ? widenDirectionValues(original)
                         : name.equals("net/minecraft/client/multiplayer/ClientLevel")
@@ -170,7 +201,22 @@ public final class Optifine2612K1AdmissionBridge {
                         : name.equals("net/minecraft/client/renderer/entity/EntityRenderDispatcher")
                         ? addEntityRenderDispatcherContext(original)
                         : name.equals("net/optifine/BetterGrass")
-                        ? guardBetterGrassRefresh(original) : replacements.get(name);
+                        ? guardBetterGrassRefresh(original)
+                        : name.equals("net/minecraft/client/renderer/feature/ModelFeatureRenderer")
+                                && Boolean.getBoolean("usefultools.k1.damageColorFlushTrial")
+                        ? trialDamageColorFlush(original)
+                        : name.equals("net/minecraft/client/renderer/feature/ModelFeatureRenderer")
+                                && Boolean.getBoolean("usefultools.k1.damageInlineGuardTrial")
+                        ? trialDamageInlineGuard(original)
+                        : name.equals("net/minecraft/client/renderer/feature/ModelFeatureRenderer")
+                                && Boolean.getBoolean("usefultools.k1.damageGuardedStateTrial")
+                        ? trialDamageGuardedState(original)
+                        : name.equals("net/minecraft/client/renderer/feature/ModelFeatureRenderer")
+                                && Boolean.getBoolean("usefultools.k1.damageModelStateTrial")
+                        ? trialDamageModelState(original)
+                        : name.equals("net/minecraft/client/renderer/feature/ModelFeatureRenderer")
+                                && Boolean.getBoolean("usefultools.k1.damageRenderStateTraceTrial")
+                        ? trialDamageRenderStateTrace(original) : replacements.get(name);
                 if (replacement == null) return null;
                 synchronized (evidence) {
                     try {
@@ -680,14 +726,23 @@ public final class Optifine2612K1AdmissionBridge {
     /** Private trial: keep native GPU programs for both mask draw variants and the blit. */
     static byte[] trialNativeOutlinePipelines(byte[] donor) {
         ClassNode type = new ClassNode(Opcodes.ASM9);
-        new ClassReader(donor).accept(type, 0);
+        boolean branchMarked = Boolean.getBoolean("usefultools.k1.branchMarkedConditionalRebindTrial")
+                || Boolean.getBoolean("usefultools.k1.branchMarkedInlineGuardTrial")
+                || Boolean.getBoolean("usefultools.k1.branchMarkedPipelineIdentityTrial")
+                || Boolean.getBoolean("usefultools.k1.branchMarkedPipelineIdentityTraceTrial");
+        boolean identityTrace = Boolean.getBoolean("usefultools.k1.branchMarkedPipelineIdentityTraceTrial");
+        boolean pipelineIdentity = Boolean.getBoolean("usefultools.k1.branchMarkedPipelineIdentityTrial")
+                || identityTrace;
+        new ClassReader(donor).accept(type, branchMarked ? ClassReader.EXPAND_FRAMES : 0);
         if (!type.name.equals("com/mojang/blaze3d/opengl/GlCommandEncoder")) {
             throw new IllegalArgumentException("Unexpected K1 encoder donor class");
         }
         int changed = 0;
         for (MethodNode method : type.methods) {
             if (!method.name.equals("trySetup")) continue;
+            FrameNode currentFrame = null;
             for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (instruction instanceof FrameNode frame) currentFrame = frame;
                 if (!(instruction instanceof MethodInsnNode call)
                         || call.getOpcode() != Opcodes.INVOKESTATIC
                         || !call.owner.equals("net/optifine/Config")
@@ -701,10 +756,9 @@ public final class Optifine2612K1AdmissionBridge {
                         || !field.owner.equals("net/optifine/shaders/Shaders")
                         || !field.name.equals("activeProgramID")) continue;
                 InsnList guard = new InsnList();
-                // trySetup evaluates this guard for ordinary draws too. Read
-                // the pipeline once instead of repeating the pass field and
-                // info() accessor for every outline comparison.
-                int pipelineLocal = method.maxLocals++;
+                // The pinned native outline pipelines have distinct locations
+                // containing "outline". Avoid three pipeline comparisons on
+                // every ordinary draw in this private diagnostic.
                 guard.add(new VarInsnNode(Opcodes.ALOAD, 1));
                 guard.add(new FieldInsnNode(Opcodes.GETFIELD,
                         "com/mojang/blaze3d/opengl/GlRenderPass", "pipeline",
@@ -712,27 +766,52 @@ public final class Optifine2612K1AdmissionBridge {
                 guard.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
                         "com/mojang/blaze3d/opengl/GlRenderPipeline", "info",
                         "()Lcom/mojang/blaze3d/pipeline/RenderPipeline;", false));
-                guard.add(new VarInsnNode(Opcodes.ASTORE, pipelineLocal));
-                String[] outlinePipelines = {"OUTLINE_CULL", "OUTLINE_NO_CULL", "ENTITY_OUTLINE_BLIT"};
-                for (int index = 0; index < outlinePipelines.length; index++) {
-                    guard.add(new VarInsnNode(Opcodes.ALOAD, pipelineLocal));
-                    guard.add(new FieldInsnNode(Opcodes.GETSTATIC,
-                            "net/minecraft/client/renderer/RenderPipelines", outlinePipelines[index],
-                            "Lcom/mojang/blaze3d/pipeline/RenderPipeline;"));
+                if (pipelineIdentity) {
+                    guard.add(new MethodInsnNode(Opcodes.INVOKESTATIC, type.name,
+                            "usefulToolsIsNativeOutlinePipeline",
+                            "(Lcom/mojang/blaze3d/pipeline/RenderPipeline;)Z", false));
+                } else {
                     guard.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
-                            "java/lang/Object", "equals", "(Ljava/lang/Object;)Z", false));
-                    if (index != 0) guard.add(new InsnNode(Opcodes.IOR));
+                            "com/mojang/blaze3d/pipeline/RenderPipeline", "getLocation",
+                            "()Lnet/minecraft/resources/Identifier;", false));
+                    guard.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                            "net/minecraft/resources/Identifier", "getPath", "()Ljava/lang/String;", false));
+                    guard.add(new org.objectweb.asm.tree.LdcInsnNode("outline"));
+                    guard.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                            "java/lang/String", "contains", "(Ljava/lang/CharSequence;)Z", false));
                 }
-                guard.add(new VarInsnNode(Opcodes.ALOAD, pipelineLocal));
-                guard.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
-                        "com/mojang/blaze3d/pipeline/RenderPipeline", "getLocation",
-                        "()Lnet/minecraft/resources/Identifier;", false));
-                guard.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
-                        "net/minecraft/resources/Identifier", "getPath", "()Ljava/lang/String;", false));
-                guard.add(new org.objectweb.asm.tree.LdcInsnNode("entity_outline"));
-                guard.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
-                        "java/lang/String", "startsWith", "(Ljava/lang/String;)Z", false));
-                guard.add(new InsnNode(Opcodes.IOR));
+                if (branchMarked) {
+                    if (currentFrame == null || currentFrame.stack == null
+                            || !currentFrame.stack.isEmpty()) {
+                        throw new IllegalArgumentException("K1 outline branch frame unavailable");
+                    }
+                    // The two booleans already on the stack are shader-active and
+                    // outline-location. Skip all static flag traffic on ordinary draws.
+                    LabelNode ordinary = new LabelNode();
+                    guard.add(new InsnNode(Opcodes.DUP2));
+                    guard.add(new InsnNode(Opcodes.IAND));
+                    guard.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFEQ, ordinary));
+                    guard.add(new InsnNode(Opcodes.ICONST_1));
+                    guard.add(new FieldInsnNode(Opcodes.PUTSTATIC,
+                            "net/optifine/shaders/uniform/ShaderUniformBase",
+                            "usefulToolsOutlineProgramDirty", "Z"));
+                    guard.add(ordinary);
+                    guard.add(new FrameNode(Opcodes.F_NEW, currentFrame.local.size(),
+                            currentFrame.local.toArray(), 2,
+                            new Object[] {Opcodes.INTEGER, Opcodes.INTEGER}));
+                } else if (Boolean.getBoolean("usefultools.k1.conditionalPostFlushRebindTrial")) {
+                    // Set a one-shot repair flag only for an active-pack native outline
+                    // pipeline. Ordinary draws must not issue a redundant GL bind.
+                    guard.add(new InsnNode(Opcodes.DUP2));
+                    guard.add(new InsnNode(Opcodes.IAND));
+                    guard.add(new FieldInsnNode(Opcodes.GETSTATIC,
+                            "net/optifine/shaders/uniform/ShaderUniformBase",
+                            "usefulToolsOutlineProgramDirty", "Z"));
+                    guard.add(new InsnNode(Opcodes.IOR));
+                    guard.add(new FieldInsnNode(Opcodes.PUTSTATIC,
+                            "net/optifine/shaders/uniform/ShaderUniformBase",
+                            "usefulToolsOutlineProgramDirty", "Z"));
+                }
                 guard.add(new InsnNode(Opcodes.ICONST_1));
                 guard.add(new InsnNode(Opcodes.IXOR));
                 guard.add(new InsnNode(Opcodes.IAND));
@@ -741,6 +820,532 @@ public final class Optifine2612K1AdmissionBridge {
             }
         }
         if (changed != 1) throw new IllegalArgumentException("K1 native outline program guard count: " + changed);
+        if (pipelineIdentity) {
+            if (identityTrace) {
+                type.fields.add(new FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC,
+                        "usefulToolsOutlineIdentityMissLogged", "Z", null, null));
+            }
+            MethodNode helper = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC,
+                    "usefulToolsIsNativeOutlinePipeline",
+                    "(Lcom/mojang/blaze3d/pipeline/RenderPipeline;)Z", null, null);
+            LabelNode found = new LabelNode();
+            for (String field : new String[] {"OUTLINE_CULL", "OUTLINE_NO_CULL",
+                    "ENTITY_OUTLINE_BLIT", "SECONDARY_BLOCK_OUTLINE"}) {
+                helper.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                helper.instructions.add(new FieldInsnNode(Opcodes.GETSTATIC,
+                        "net/minecraft/client/renderer/RenderPipelines", field,
+                        "Lcom/mojang/blaze3d/pipeline/RenderPipeline;"));
+                helper.instructions.add(new org.objectweb.asm.tree.JumpInsnNode(
+                        Opcodes.IF_ACMPEQ, found));
+            }
+            if (identityTrace) {
+                // Diagnostic fallback keeps the v7 location semantics while
+                // recording the first outline pipeline missed by identity.
+                LabelNode done = new LabelNode();
+                helper.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                helper.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                        "com/mojang/blaze3d/pipeline/RenderPipeline", "getLocation",
+                        "()Lnet/minecraft/resources/Identifier;", false));
+                helper.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                        "net/minecraft/resources/Identifier", "getPath", "()Ljava/lang/String;", false));
+                helper.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("outline"));
+                helper.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                        "java/lang/String", "contains", "(Ljava/lang/CharSequence;)Z", false));
+                helper.instructions.add(new InsnNode(Opcodes.DUP));
+                helper.instructions.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFEQ, done));
+                helper.instructions.add(new FieldInsnNode(Opcodes.GETSTATIC, type.name,
+                        "usefulToolsOutlineIdentityMissLogged", "Z"));
+                helper.instructions.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFNE, done));
+                helper.instructions.add(new InsnNode(Opcodes.ICONST_1));
+                helper.instructions.add(new FieldInsnNode(Opcodes.PUTSTATIC, type.name,
+                        "usefulToolsOutlineIdentityMissLogged", "Z"));
+                helper.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(
+                        "usefultools.k1.firstOutlineIdentityMiss"));
+                helper.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                helper.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                        "com/mojang/blaze3d/pipeline/RenderPipeline", "getLocation",
+                        "()Lnet/minecraft/resources/Identifier;", false));
+                helper.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                        "net/minecraft/resources/Identifier", "toString", "()Ljava/lang/String;", false));
+                helper.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "java/lang/System", "setProperty",
+                        "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false));
+                helper.instructions.add(new InsnNode(Opcodes.POP));
+                helper.instructions.add(new FieldInsnNode(Opcodes.GETSTATIC,
+                        "java/lang/System", "err", "Ljava/io/PrintStream;"));
+                helper.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(
+                        "K1 outline pipeline identity miss: "));
+                helper.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                        "java/io/PrintStream", "print", "(Ljava/lang/String;)V", false));
+                helper.instructions.add(new FieldInsnNode(Opcodes.GETSTATIC,
+                        "java/lang/System", "err", "Ljava/io/PrintStream;"));
+                helper.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                helper.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                        "com/mojang/blaze3d/pipeline/RenderPipeline", "getLocation",
+                        "()Lnet/minecraft/resources/Identifier;", false));
+                helper.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                        "java/io/PrintStream", "println", "(Ljava/lang/Object;)V", false));
+                helper.instructions.add(done);
+                helper.instructions.add(new FrameNode(Opcodes.F_SAME1, 0,
+                        null, 1,
+                        new Object[] {Opcodes.INTEGER}));
+            } else {
+                helper.instructions.add(new InsnNode(Opcodes.ICONST_0));
+            }
+            helper.instructions.add(new InsnNode(Opcodes.IRETURN));
+            helper.instructions.add(found);
+            helper.instructions.add(new FrameNode(Opcodes.F_SAME, 0, null, 0, null));
+            helper.instructions.add(new InsnNode(Opcodes.ICONST_1));
+            helper.instructions.add(new InsnNode(Opcodes.IRETURN));
+            type.methods.add(helper);
+        }
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        type.accept(writer);
+        return writer.toByteArray();
+    }
+
+    /** Apply only the requested private uniform diagnostics. */
+    private static byte[] prepareUniformBase(byte[] original) {
+        byte[] result = original;
+        if (Boolean.getBoolean("usefultools.k1.uniformTrace")) {
+            result = traceUniformErrorProgram(result);
+        }
+        if (Boolean.getBoolean("usefultools.k1.postFlushRebindTrial")) {
+            result = trialPostFlushRebind(result);
+        }
+        if (Boolean.getBoolean("usefultools.k1.conditionalPostFlushRebindTrial")
+                || Boolean.getBoolean("usefultools.k1.branchMarkedConditionalRebindTrial")
+                || Boolean.getBoolean("usefultools.k1.branchMarkedInlineGuardTrial")
+                || Boolean.getBoolean("usefultools.k1.branchMarkedPipelineIdentityTrial")
+                || Boolean.getBoolean("usefultools.k1.branchMarkedPipelineIdentityTraceTrial")) {
+            result = trialConditionalPostFlushRebind(result);
+        }
+        return result == original ? null : result;
+    }
+
+    /** Diagnostic only: draw buffered models before K1 clears a temporary entityColor. */
+    static byte[] trialDamageColorFlush(byte[] original) {
+        ClassNode type = new ClassNode(Opcodes.ASM9);
+        new ClassReader(original).accept(type, 0);
+        if (!type.name.equals("net/minecraft/client/renderer/feature/ModelFeatureRenderer")) {
+            throw new IllegalArgumentException("Unexpected K1 model feature renderer");
+        }
+        int changed = 0;
+        for (MethodNode method : type.methods) {
+            if (!method.name.equals("renderModel") || !method.desc.equals(
+                    "(Lnet/minecraft/client/renderer/SubmitNodeStorage$ModelSubmit;"
+                    + "Lnet/minecraft/client/renderer/rendertype/RenderType;"
+                    + "Lcom/mojang/blaze3d/vertex/VertexConsumer;"
+                    + "Lnet/minecraft/client/renderer/OutlineBufferSource;"
+                    + "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;)V")) continue;
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (!(instruction instanceof MethodInsnNode call)
+                        || call.getOpcode() != Opcodes.INVOKESTATIC
+                        || !call.owner.equals("net/optifine/shaders/Shaders")
+                        || !call.name.equals("setEntityColor")
+                        || !call.desc.equals("(FFFF)V")) continue;
+                AbstractInsnNode previous = instruction.getPrevious();
+                int zeros = 0;
+                while (previous != null && zeros < 4) {
+                    if (previous.getOpcode() < 0) {
+                        previous = previous.getPrevious();
+                        continue;
+                    }
+                    if (previous.getOpcode() != Opcodes.FCONST_0) break;
+                    zeros++;
+                    previous = previous.getPrevious();
+                }
+                if (zeros != 4) continue;
+                method.instructions.insertBefore(instruction,
+                        new MethodInsnNode(Opcodes.INVOKESTATIC,
+                                "net/optifine/render/RenderUtils", "flushRenderBuffers", "()V", false));
+                changed++;
+            }
+        }
+        if (changed != 1) throw new IllegalStateException("Expected one K1 entityColor reset: " + changed);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        type.accept(writer);
+        return writer.toByteArray();
+    }
+
+    /** Record only the exact Wraith model state seen by K1's deferred draw. */
+    public static void traceDamageRenderState(Object renderState, boolean shaders) {
+        Path path = damageStateTracePath;
+        if (path == null) return;
+        try {
+            int sample = damageStateTraceSamples.incrementAndGet();
+            if (renderState == null) {
+                if (sample <= 20) Files.writeString(path, System.currentTimeMillis()
+                        + " state=null shaders=" + shaders + " sample=" + sample + "\n",
+                        StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                return;
+            }
+            Class<?> type = renderState.getClass();
+            Field redField;
+            try {
+                redField = type.getField("hasRedOverlay");
+            } catch (NoSuchFieldException missing) {
+                if (sample <= 20) Files.writeString(path, System.currentTimeMillis()
+                        + " state=" + type.getName() + " living=false shaders=" + shaders
+                        + " sample=" + sample + "\n", StandardCharsets.UTF_8,
+                        StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                return;
+            }
+            boolean red = redField.getBoolean(renderState);
+            int livingSample = damageLivingTraceSamples.incrementAndGet();
+            if (!red && livingSample % 10 != 0) return;
+            Object entity = type.getField("entity").get(renderState);
+            Object entityType = type.getField("entityType").get(renderState);
+            Files.writeString(path, System.currentTimeMillis() + " shaders=" + shaders
+                    + " red=" + red + " state=" + type.getName()
+                    + " entity=" + (entity == null ? "null" : entity.getClass().getName())
+                    + " entityType=" + String.valueOf(entityType)
+                    + " sample=" + sample + " livingSample=" + livingSample + "\n", StandardCharsets.UTF_8,
+                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (ReflectiveOperationException | IOException error) {
+            throw new IllegalStateException("K1 damage render-state trace failed", error);
+        }
+    }
+
+    static byte[] trialDamageRenderStateTrace(byte[] original) {
+        ClassNode type = new ClassNode(Opcodes.ASM9);
+        new ClassReader(original).accept(type, 0);
+        if (!type.name.equals("net/minecraft/client/renderer/feature/ModelFeatureRenderer")) {
+            throw new IllegalArgumentException("Unexpected K1 model feature renderer");
+        }
+        int changed = 0;
+        for (MethodNode method : type.methods) {
+            if (!method.name.equals("renderModel") || !method.desc.equals(
+                    "(Lnet/minecraft/client/renderer/SubmitNodeStorage$ModelSubmit;"
+                    + "Lnet/minecraft/client/renderer/rendertype/RenderType;"
+                    + "Lcom/mojang/blaze3d/vertex/VertexConsumer;"
+                    + "Lnet/minecraft/client/renderer/OutlineBufferSource;"
+                    + "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;)V")) continue;
+            InsnList trace = new InsnList();
+            trace.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            trace.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                    "net/minecraft/client/renderer/SubmitNodeStorage$ModelSubmit",
+                    Boolean.getBoolean("usefultools.k1.damageModelStateTrial")
+                            ? "state" : "renderState", "()Ljava/lang/Object;", false));
+            trace.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            trace.add(new FieldInsnNode(Opcodes.GETFIELD, type.name, "isShaders", "Z"));
+            trace.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                    "com/stonytark/usefultoolsmod/spectralqa/Optifine2612K1AdmissionBridge",
+                    "traceDamageRenderState", "(Ljava/lang/Object;Z)V", false));
+            method.instructions.insert(trace);
+            changed++;
+        }
+        if (changed != 1) throw new IllegalStateException("Expected one K1 model render trace: " + changed);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        type.accept(writer);
+        return writer.toByteArray();
+    }
+
+    /** Diagnostic only: use the submitted model state where K1's extra context is null. */
+    static byte[] trialDamageModelState(byte[] original) {
+        ClassNode type = new ClassNode(Opcodes.ASM9);
+        new ClassReader(original).accept(type, 0);
+        if (!type.name.equals("net/minecraft/client/renderer/feature/ModelFeatureRenderer")) {
+            throw new IllegalArgumentException("Unexpected K1 model feature renderer");
+        }
+        int changed = 0;
+        for (MethodNode method : type.methods) {
+            if (!method.name.equals("renderModel") || !method.desc.equals(
+                    "(Lnet/minecraft/client/renderer/SubmitNodeStorage$ModelSubmit;"
+                    + "Lnet/minecraft/client/renderer/rendertype/RenderType;"
+                    + "Lcom/mojang/blaze3d/vertex/VertexConsumer;"
+                    + "Lnet/minecraft/client/renderer/OutlineBufferSource;"
+                    + "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;)V")) continue;
+            for (AbstractInsnNode instruction : method.instructions) {
+                if (instruction instanceof MethodInsnNode call
+                        && call.getOpcode() == Opcodes.INVOKEVIRTUAL
+                        && call.owner.equals("net/minecraft/client/renderer/SubmitNodeStorage$ModelSubmit")
+                        && call.name.equals("renderState")
+                        && call.desc.equals("()Ljava/lang/Object;")) {
+                    call.name = "state";
+                    changed++;
+                }
+            }
+        }
+        if (changed != 1) throw new IllegalStateException("Expected one K1 render-state accessor: " + changed);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        type.accept(writer);
+        byte[] result = writer.toByteArray();
+        return Boolean.getBoolean("usefultools.k1.damageRenderStateTraceTrial")
+                ? trialDamageRenderStateTrace(result) : result;
+    }
+
+    /** Private diagnostic: preserve OptiFine context, falling back only when absent. */
+    public static Object selectDamageRenderState(Object optifineState, Object submittedState) {
+        return optifineState != null ? optifineState : submittedState;
+    }
+
+    static byte[] trialDamageGuardedState(byte[] original) {
+        ClassNode type = new ClassNode(Opcodes.ASM9);
+        new ClassReader(original).accept(type, 0);
+        if (!type.name.equals("net/minecraft/client/renderer/feature/ModelFeatureRenderer")) {
+            throw new IllegalArgumentException("Unexpected K1 model feature renderer");
+        }
+        int changed = 0;
+        for (MethodNode method : type.methods) {
+            if (!method.name.equals("renderModel") || !method.desc.equals(
+                    "(Lnet/minecraft/client/renderer/SubmitNodeStorage$ModelSubmit;"
+                    + "Lnet/minecraft/client/renderer/rendertype/RenderType;"
+                    + "Lcom/mojang/blaze3d/vertex/VertexConsumer;"
+                    + "Lnet/minecraft/client/renderer/OutlineBufferSource;"
+                    + "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;)V")) continue;
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (instruction instanceof MethodInsnNode call
+                        && call.getOpcode() == Opcodes.INVOKEVIRTUAL
+                        && call.owner.equals("net/minecraft/client/renderer/SubmitNodeStorage$ModelSubmit")
+                        && call.name.equals("renderState")
+                        && call.desc.equals("()Ljava/lang/Object;")) {
+                    InsnList fallback = new InsnList();
+                    fallback.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                    fallback.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                            "net/minecraft/client/renderer/SubmitNodeStorage$ModelSubmit",
+                            "state", "()Ljava/lang/Object;", false));
+                    fallback.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "com/stonytark/usefultoolsmod/spectralqa/Optifine2612K1AdmissionBridge",
+                            "selectDamageRenderState", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", false));
+                    method.instructions.insert(instruction, fallback);
+                    changed++;
+                }
+            }
+        }
+        if (changed != 1) throw new IllegalStateException("Expected one K1 render-state fallback: " + changed);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        type.accept(writer);
+        byte[] result = writer.toByteArray();
+        return Boolean.getBoolean("usefultools.k1.damageRenderStateTraceTrial")
+                ? trialDamageRenderStateTrace(result) : result;
+    }
+
+    /** Private diagnostic: branch in the patched renderer without a helper call. */
+    static byte[] trialDamageInlineGuard(byte[] original) {
+        ClassNode type = new ClassNode(Opcodes.ASM9);
+        new ClassReader(original).accept(type, 0);
+        if (!type.name.equals("net/minecraft/client/renderer/feature/ModelFeatureRenderer")) {
+            throw new IllegalArgumentException("Unexpected K1 model feature renderer");
+        }
+        int changed = 0;
+        for (MethodNode method : type.methods) {
+            if (!method.name.equals("renderModel") || !method.desc.equals(
+                    "(Lnet/minecraft/client/renderer/SubmitNodeStorage$ModelSubmit;"
+                    + "Lnet/minecraft/client/renderer/rendertype/RenderType;"
+                    + "Lcom/mojang/blaze3d/vertex/VertexConsumer;"
+                    + "Lnet/minecraft/client/renderer/OutlineBufferSource;"
+                    + "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;)V")) continue;
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (instruction instanceof MethodInsnNode call
+                        && call.getOpcode() == Opcodes.INVOKEVIRTUAL
+                        && call.owner.equals("net/minecraft/client/renderer/SubmitNodeStorage$ModelSubmit")
+                        && call.name.equals("renderState")
+                        && call.desc.equals("()Ljava/lang/Object;")) {
+                    LabelNode present = new LabelNode();
+                    InsnList fallback = new InsnList();
+                    fallback.add(new InsnNode(Opcodes.DUP));
+                    fallback.add(new JumpInsnNode(Opcodes.IFNONNULL, present));
+                    fallback.add(new InsnNode(Opcodes.POP));
+                    fallback.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                    fallback.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                            "net/minecraft/client/renderer/SubmitNodeStorage$ModelSubmit",
+                            "state", "()Ljava/lang/Object;", false));
+                    fallback.add(present);
+                    method.instructions.insert(instruction, fallback);
+                    changed++;
+                }
+            }
+        }
+        if (changed != 1) throw new IllegalStateException("Expected one K1 inline render-state fallback: " + changed);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS) {
+            @Override
+            protected String getCommonSuperClass(String left, String right) {
+                return left.equals(right) ? left : "java/lang/Object";
+            }
+        };
+        type.accept(writer);
+        return writer.toByteArray();
+    }
+
+    /** Private one-shot repair: bind only after a native outline setup disturbed K1. */
+    static byte[] trialConditionalPostFlushRebind(byte[] original) {
+        ClassNode type = new ClassNode(Opcodes.ASM9);
+        new ClassReader(original).accept(type, 0);
+        boolean inlineGuard = Boolean.getBoolean("usefultools.k1.branchMarkedInlineGuardTrial")
+                || Boolean.getBoolean("usefultools.k1.branchMarkedPipelineIdentityTrial")
+                || Boolean.getBoolean("usefultools.k1.branchMarkedPipelineIdentityTraceTrial");
+        if (!type.name.equals("net/optifine/shaders/uniform/ShaderUniformBase")) {
+            throw new IllegalArgumentException("Unexpected K1 conditional rebind class");
+        }
+        for (FieldNode field : type.fields) {
+            if (field.name.equals("usefulToolsOutlineProgramDirty")) {
+                throw new IllegalArgumentException("K1 conditional flag already exists");
+            }
+        }
+        type.fields.add(new FieldNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC,
+                "usefulToolsOutlineProgramDirty", "Z", null, null));
+        int changed = 0;
+        for (MethodNode method : type.methods) {
+            if (!method.name.equals("flushRenderBuffers") || !method.desc.equals("()V")) continue;
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (!(instruction instanceof MethodInsnNode call)
+                        || call.getOpcode() != Opcodes.INVOKESTATIC
+                        || !call.owner.equals("net/optifine/shaders/Shaders")
+                        || !call.name.equals("flushRenderBuffers") || !call.desc.equals("()V")) continue;
+                InsnList invoke = new InsnList();
+                LabelNode skip = new LabelNode();
+                if (inlineGuard) {
+                    // Most flushes do not follow a native outline setup. Keep
+                    // the helper call off that ordinary frame path.
+                    invoke.add(new FieldInsnNode(Opcodes.GETSTATIC, type.name,
+                            "usefulToolsOutlineProgramDirty", "Z"));
+                    invoke.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFEQ, skip));
+                }
+                invoke.add(new MethodInsnNode(Opcodes.INVOKESTATIC, type.name,
+                        "usefulToolsRebindIfPending", "()V", false));
+                if (inlineGuard) {
+                    invoke.add(skip);
+                    invoke.add(new FrameNode(Opcodes.F_SAME, 0, null, 0, null));
+                }
+                method.instructions.insert(instruction, invoke);
+                changed++;
+            }
+        }
+        if (changed != 1) throw new IllegalArgumentException("K1 conditional flush sites: " + changed);
+        MethodNode helper = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC,
+                "usefulToolsRebindIfPending", "()V", null, null);
+        LabelNode done = new LabelNode();
+        helper.instructions.add(new FieldInsnNode(Opcodes.GETSTATIC, type.name,
+                "usefulToolsOutlineProgramDirty", "Z"));
+        helper.instructions.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFEQ, done));
+        helper.instructions.add(new InsnNode(Opcodes.ICONST_0));
+        helper.instructions.add(new FieldInsnNode(Opcodes.PUTSTATIC, type.name,
+                "usefulToolsOutlineProgramDirty", "Z"));
+        helper.instructions.add(new FieldInsnNode(Opcodes.GETSTATIC,
+                "net/optifine/shaders/Shaders", "activeProgramID", "I"));
+        helper.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                "com/mojang/blaze3d/opengl/GlStateManager", "_glUseProgram", "(I)V", false));
+        helper.instructions.add(done);
+        helper.instructions.add(new FrameNode(Opcodes.F_SAME, 0, null, 0, null));
+        helper.instructions.add(new InsnNode(Opcodes.RETURN));
+        type.methods.add(helper);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        type.accept(writer);
+        return writer.toByteArray();
+    }
+
+    /** Rebind the active K1 program after its buffer flush, before uniform writes. */
+    static byte[] trialPostFlushRebind(byte[] original) {
+        ClassNode type = new ClassNode(Opcodes.ASM9);
+        new ClassReader(original).accept(type, 0);
+        if (!type.name.equals("net/optifine/shaders/uniform/ShaderUniformBase")) {
+            throw new IllegalArgumentException("Unexpected K1 post-flush diagnostic class");
+        }
+        int changed = 0;
+        for (MethodNode method : type.methods) {
+            if (!method.name.equals("flushRenderBuffers") || !method.desc.equals("()V")) continue;
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (!(instruction instanceof MethodInsnNode call)
+                        || call.getOpcode() != Opcodes.INVOKESTATIC
+                        || !call.owner.equals("net/optifine/shaders/Shaders")
+                        || !call.name.equals("flushRenderBuffers") || !call.desc.equals("()V")) continue;
+                InsnList rebind = new InsnList();
+                rebind.add(new FieldInsnNode(Opcodes.GETSTATIC,
+                        "net/optifine/shaders/Shaders", "activeProgramID", "I"));
+                rebind.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "com/mojang/blaze3d/opengl/GlStateManager", "_glUseProgram", "(I)V", false));
+                method.instructions.insert(instruction, rebind);
+                changed++;
+            }
+        }
+        if (changed != 1) throw new IllegalArgumentException("K1 post-flush rebind sites: " + changed);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        type.accept(writer);
+        return writer.toByteArray();
+    }
+
+    /** Log the expected and bound program only after K1 reports a uniform GL error. */
+    static byte[] traceUniformErrorProgram(byte[] original) {
+        ClassNode type = new ClassNode(Opcodes.ASM9);
+        new ClassReader(original).accept(type, 0);
+        if (!type.name.equals("net/optifine/shaders/uniform/ShaderUniformBase")) {
+            throw new IllegalArgumentException("Unexpected K1 uniform diagnostic class");
+        }
+        int changed = 0;
+        for (MethodNode method : type.methods) {
+            if (!method.name.equals("checkGLError") || !method.desc.equals("()V")) continue;
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (!(instruction instanceof MethodInsnNode call)
+                        || !call.owner.equals(type.name) || !call.name.equals("disable")
+                        || !call.desc.equals("()V")) continue;
+                AbstractInsnNode insertion = instruction.getPrevious();
+                if (!(insertion instanceof VarInsnNode load) || load.getOpcode() != Opcodes.ALOAD
+                        || load.var != 0) throw new IllegalArgumentException("K1 uniform error branch changed");
+                InsnList log = new InsnList();
+                log.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, "java/lang/StringBuilder"));
+                log.add(new InsnNode(Opcodes.DUP));
+                log.add(new org.objectweb.asm.tree.LdcInsnNode("K1_UNIFORM_ERROR expected="));
+                log.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/StringBuilder", "<init>",
+                        "(Ljava/lang/String;)V", false));
+                log.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                log.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, type.name, "getProgram", "()I", false));
+                log.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                        "(I)Ljava/lang/StringBuilder;", false));
+                log.add(new org.objectweb.asm.tree.LdcInsnNode(" bound="));
+                log.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                        "(Ljava/lang/String;)Ljava/lang/StringBuilder;", false));
+                log.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "com/mojang/blaze3d/opengl/GlStateManager", "getProgram", "()I", false));
+                log.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                        "(I)Ljava/lang/StringBuilder;", false));
+                log.add(new org.objectweb.asm.tree.LdcInsnNode(" name="));
+                log.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                        "(Ljava/lang/String;)Ljava/lang/StringBuilder;", false));
+                log.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                log.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, type.name, "getName",
+                        "()Ljava/lang/String;", false));
+                log.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                        "(Ljava/lang/String;)Ljava/lang/StringBuilder;", false));
+                log.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "toString",
+                        "()Ljava/lang/String;", false));
+                log.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "net/optifine/shaders/SMCLog", "warning",
+                        "(Ljava/lang/String;)V", false));
+                method.instructions.insertBefore(insertion, log);
+                changed++;
+            }
+        }
+        if (changed != 1) throw new IllegalArgumentException("K1 uniform error diagnostic sites: " + changed);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        type.accept(writer);
+        return writer.toByteArray();
+    }
+
+    /** Private trial: restore OptiFine's program after a native pass changed GL binding. */
+    static byte[] trialRebindUnchangedShaderProgram(byte[] original) {
+        ClassNode type = new ClassNode(Opcodes.ASM9);
+        new ClassReader(original).accept(type, 0);
+        if (!type.name.equals("net/optifine/shaders/Shaders")) {
+            throw new IllegalArgumentException("Unexpected K1 shader program diagnostic class");
+        }
+        int changed = 0;
+        for (MethodNode method : type.methods) {
+            if (!method.name.equals("useProgram")
+                    || !method.desc.equals("(Lnet/optifine/shaders/Program;)V")) continue;
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (instruction.getOpcode() != Opcodes.IF_ACMPNE) continue;
+                AbstractInsnNode next = instruction.getNext();
+                while (next != null && next.getOpcode() < 0) next = next.getNext();
+                if (next == null || next.getOpcode() != Opcodes.RETURN) continue;
+                InsnList rebind = new InsnList();
+                rebind.add(new FieldInsnNode(Opcodes.GETSTATIC, type.name, "activeProgramID", "I"));
+                rebind.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "com/mojang/blaze3d/opengl/GlStateManager", "_glUseProgram", "(I)V", false));
+                method.instructions.insertBefore(next, rebind);
+                changed++;
+            }
+        }
+        if (changed != 1) throw new IllegalArgumentException("K1 unchanged-program return sites: " + changed);
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         type.accept(writer);
         return writer.toByteArray();

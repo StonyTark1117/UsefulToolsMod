@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail unless the local 2.3.1 release is complete and internally coherent."""
+"""Fail unless the local 2.3.2 release is complete and internally coherent."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "2.3.1"
+VERSION = "2.3.2"
 RELEASE = ROOT / f"release/{VERSION}"
 MANIFEST = RELEASE / "artifacts.json"
 JAVA_MAJOR = {8: 52, 17: 61, 21: 65, 25: 69}

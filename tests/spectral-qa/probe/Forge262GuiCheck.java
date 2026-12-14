@@ -28,7 +28,19 @@ public final class Forge262GuiCheck {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 2) throw new IllegalArgumentException("forge-65-client patched-publisher");
+        if (args.length != 2 && args.length != 3)
+            throw new IllegalArgumentException("forge-65-client patched-publisher [--pre5]");
+        boolean pre5 = args.length == 3 && args[2].equals("--pre5");
+        if (args.length == 3 && !pre5) throw new IllegalArgumentException("Unknown publisher variant");
+        if (pre5) {
+            byte[] archive = java.nio.file.Files.readAllBytes(Path.of(args[1]));
+            byte[] hash = java.security.MessageDigest.getInstance("SHA-256").digest(archive);
+            StringBuilder hex = new StringBuilder();
+            for (byte value : hash) hex.append(String.format("%02x", value & 0xff));
+            if (!hex.toString().equals("155dc45b9bbcfe3fd90c3afc28beceee50ac357680ae16c5c590338a9f19a3a6"))
+                throw new IllegalStateException("Unexpected pre5 donor identity: " + hex);
+            System.setProperty("usefulToolsSpectralTraceUniformProgram262", "true");
+        }
         var selected = OptifineGuiBridge.class.getDeclaredMethod("selected", String.class);
         selected.setAccessible(true);
         if (!Boolean.TRUE.equals(selected.invoke(null, "com/mojang/blaze3d/opengl/GlDevice")))
@@ -37,6 +49,37 @@ public final class Forge262GuiCheck {
             throw new IllegalStateException("GUI renderer absent from premain patch selection");
         if (!Boolean.TRUE.equals(selected.invoke(null, "com/mojang/blaze3d/opengl/GlCommandEncoder")))
             throw new IllegalStateException("Publisher encoder absent from premain patch selection");
+        if (pre5) {
+            var uniformTrace = OptifineGuiBridge.class.getDeclaredMethod("traceUniformProgram",
+                    byte[].class, String.class);
+            uniformTrace.setAccessible(true);
+            for (String name : new String[] { "net/optifine/shaders/uniform/ShaderUniform1i",
+                    "net/optifine/shaders/uniform/ShaderUniform4f" }) {
+                if (!Boolean.TRUE.equals(selected.invoke(null, name)))
+                    throw new IllegalStateException("Uniform trace class absent from premain: " + name);
+                ClassNode traced = read((byte[]) uniformTrace.invoke(null,
+                        entry(Path.of(args[1]), "srg/" + name + ".class"), name));
+                if (traced.fields.stream().noneMatch(f -> f.name.equals("usefulToolsUniformSampleCount")))
+                    throw new IllegalStateException("Uniform trace counter absent: " + name);
+                int reads = 0, logs = 0, rebinds = 0;
+                for (MethodNode method : traced.methods) {
+                    if (method.instructions.size() > 0)
+                        new Analyzer<>(new BasicVerifier()).analyze(traced.name, method);
+                    if (!method.name.equals("setValue")) continue;
+                    for (AbstractInsnNode instruction : method.instructions)
+                        if (instruction instanceof org.objectweb.asm.tree.MethodInsnNode call) {
+                            if (call.owner.equals("org/lwjgl/opengl/GL11")
+                                    && call.name.equals("glGetInteger")) reads++;
+                            if (call.owner.equals("org/slf4j/Logger")
+                                    && call.name.equals("info")) logs++;
+                            if (call.owner.equals("org/lwjgl/opengl/GL20")
+                                    && call.name.equals("glUseProgram")) rebinds++;
+                        }
+                }
+                if (reads != 1 || logs != 1 || rebinds != 1)
+                    throw new IllegalStateException("Uniform trace site changed: " + name);
+            }
+        }
         var accessor = OptifineGuiBridge.class.getDeclaredMethod("accessor", byte[].class,
                 String.class, String.class, String.class);
         accessor.setAccessible(true);
@@ -109,7 +152,9 @@ public final class Forge262GuiCheck {
         packAdapter.setAccessible(true);
         var compositeTrace = OptifineGuiBridge.class.getDeclaredMethod("tracePublisherComposite", byte[].class);
         compositeTrace.setAccessible(true);
-        byte[] enabledShaders = (byte[]) packAdapter.invoke(null, entry(Path.of(args[1]), "srg/" + shadersName));
+        byte[] enabledShaders = pre5
+                ? entry(Path.of(args[1]), "srg/" + shadersName)
+                : (byte[]) packAdapter.invoke(null, entry(Path.of(args[1]), "srg/" + shadersName));
         ClassNode tracedShaders = read((byte[]) compositeTrace.invoke(null, enabledShaders));
         for (MethodNode method : tracedShaders.methods)
             if (method.name.equals("renderFinal") || method.name.equals("renderComposites")
@@ -312,6 +357,7 @@ public final class Forge262GuiCheck {
                 byte[].class, byte[].class);
         gameAdapter.setAccessible(true);
         System.setProperty("usefulToolsSpectralFramePass262", "true");
+        if (pre5) System.setProperty("usefulToolsSpectralPre5Compat262", "true");
         ClassNode game = read((byte[]) gameAdapter.invoke(null,
                 entry(Path.of(args[0]), "net/minecraft/client/renderer/GameRenderer.class"),
                 entry(Path.of(args[1]), "srg/net/minecraft/client/renderer/GameRenderer.class")));
@@ -330,6 +376,55 @@ public final class Forge262GuiCheck {
                 .findFirst().orElseThrow();
         if ((projection.access & Opcodes.ACC_PUBLIC) == 0)
             throw new IllegalStateException("OptiFine projection access bridge missing");
+        if (pre5) {
+            var projectionBuffer = game.fields.stream().filter(f -> f.name.equals("hud3dProjectionMatrixBuffer")
+                    && f.desc.equals("Lnet/minecraft/client/renderer/ProjectionMatrixBuffer;"))
+                    .findFirst().orElseThrow();
+            if ((projectionBuffer.access & Opcodes.ACC_PUBLIC) == 0)
+                throw new IllegalStateException("Pre5 projection-buffer access bridge missing");
+            for (String name : new String[] { "handStagedVertexBuffer", "handFeatureRenderDispatcher" }) {
+                if (game.fields.stream().noneMatch(f -> f.name.equals(name)))
+                    throw new IllegalStateException("Pre5 hand field missing: " + name);
+                MethodNode constructor = game.methods.stream().filter(m -> m.name.equals("<init>"))
+                        .findFirst().orElseThrow();
+                int writes = 0;
+                for (AbstractInsnNode instruction : constructor.instructions)
+                    if (instruction instanceof FieldInsnNode f && f.getOpcode() == Opcodes.PUTFIELD
+                            && f.owner.equals(game.name) && f.name.equals(name)) writes++;
+                if (writes != 1) throw new IllegalStateException("Pre5 hand field not initialized exactly once: " + name);
+            }
+            for (String signature : new String[] {
+                    "getHandAndScreenSubmitNodeStorage()Lnet/minecraft/client/renderer/SubmitNodeStorage;",
+                    "getHandStagedVertexBuffer()Lnet/minecraft/client/renderer/StagedVertexBuffer;",
+                    "getHandFeatureRenderDispatcher()Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher;",
+                    "renderItemInHand(Lnet/minecraft/client/renderer/state/level/CameraRenderState;FLorg/joml/Matrix4fc;Z)V",
+                    "lambda$new$0()Ljava/lang/String;" })
+                if (game.methods.stream().noneMatch(m -> (m.name + m.desc).equals(signature)))
+                    throw new IllegalStateException("Pre5 hand method missing: " + signature);
+            MethodNode frame = game.methods.stream().filter(m -> m.name.equals("render")
+                    && m.desc.equals("(Lnet/minecraft/client/DeltaTracker;Z)V"))
+                    .findFirst().orElseThrow();
+            int finishes = 0;
+            for (AbstractInsnNode instruction : frame.instructions)
+                if (instruction instanceof org.objectweb.asm.tree.MethodInsnNode call
+                        && call.owner.equals("net/minecraft/client/renderer/StagedVertexBuffer")
+                        && call.name.equals("endFrame") && call.desc.equals("()V")) finishes++;
+            if (finishes != 1) throw new IllegalStateException("Pre5 hand buffer frame finish missing or duplicated");
+            for (MethodNode method : game.methods)
+                for (AbstractInsnNode instruction : method.instructions) {
+                    if (instruction instanceof org.objectweb.asm.tree.MethodInsnNode call
+                            && call.owner.equals(game.name)
+                            && game.methods.stream().noneMatch(m -> m.name.equals(call.name)
+                                && m.desc.equals(call.desc)))
+                        throw new IllegalStateException("Unresolved transformed GameRenderer call: "
+                                + call.name + call.desc);
+                    if (instruction instanceof FieldInsnNode field && field.owner.equals(game.name)
+                            && game.fields.stream().noneMatch(f -> f.name.equals(field.name)
+                                && f.desc.equals(field.desc)))
+                        throw new IllegalStateException("Unresolved transformed GameRenderer field: "
+                                + field.name + field.desc);
+                }
+        }
         MethodNode renderLevel = game.methods.stream().filter(m -> m.name.equals("renderLevel")
                 && m.desc.equals("(Lnet/minecraft/client/DeltaTracker;)V")).findFirst().orElseThrow();
         for (String hook : new String[] { "frameInit", "beginRender", "beginRenderPass",

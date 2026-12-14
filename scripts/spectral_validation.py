@@ -50,6 +50,12 @@ def record_black_scene_verdict(report, black_scenes, mode):
                       error='Required entity scene captures are fully black: ' + ', '.join(black_scenes))
 
 
+def shader_backend_diagnostic_lines(log_text):
+    """Retain shader integration failures as well as OpenGL diagnostics."""
+    pattern = re.compile(r'OpenGL.*error|Invalid argument type|\[Iris/FATAL\]', re.I)
+    return [line for line in log_text.splitlines() if pattern.search(line)]
+
+
 def shader_state_control_pattern(enabled):
     """Match only the exact native Oculus state expected before a toggle."""
     return r'^Shaders\s*:\s*' + ('ON' if enabled else 'OFF') + r'$'
@@ -59,6 +65,73 @@ def shader_menu_control_candidates(words, pattern):
     """Accept a slightly faint Save only with an unambiguous Oculus screen."""
     candidates = [word for word in words if word['confidence'] >= .65
                   and re.search(pattern, word['text'], re.I)]
+    if not candidates and pattern == r'^[PF]lay Sele[co]ted [WHM]orld$':
+        # The selected-world button can be visible while OCR drops its label.
+        # Infer it only from one selected-world row and the adjacent controls
+        # in the current native Select World menu.
+        def only(regex):
+            matches = [word for word in words if word['confidence'] >= .65
+                       and re.search(regex, word['text'], re.I)]
+            return matches[0] if len(matches) == 1 else None
+        selected = only(r'^(?:Sur(?:v|w|y)?ival|Creative|Hardcore)\s+Mode[,.].*Version:')
+        create = only(r'^Create New [WHM]orld$')
+        delete = only(r'^Delete$')
+        recreate = only(r'^Re-Create$')
+        back = only(r'^Back$')
+        if (all((selected, create, delete, recreate, back))
+                and 100 <= selected['y'] <= 190
+                and 380 <= create['y'] <= 410
+                and 425 <= delete['y'] <= 460
+                and abs(create['y'] - delete['y'] + 48) <= 8
+                and abs(delete['y'] - recreate['y']) <= 8
+                and abs(delete['y'] - back['y']) <= 8
+                and 295 <= back['x'] - delete['x'] <= 335
+                and 145 <= recreate['x'] - delete['x'] <= 175
+                and 145 <= back['x'] - recreate['x'] <= 175
+                and 560 <= create['x'] <= 610):
+            return [dict(text='Play Selected World [inferred from native menu]',
+                         confidence=1.0,
+                         x=create['x'] - (back['x'] - delete['x']),
+                         y=create['y'], inferred_layout=True)]
+    if not candidates and pattern == SHADERS_MENU_CONTROL:
+        # Chat feedback can cover the button label while the surrounding
+        # OptiFine video-menu controls remain legible. Infer only this one
+        # button from its row mate and the controls immediately below it.
+        def one(regex):
+            matches = [word for word in words if word['confidence'] >= .65
+                       and re.search(regex, word['text'], re.I)]
+            return matches[0] if len(matches) == 1 else None
+        quality = one(r'^Qualit')
+        quick = one(r'^Qui[ce]k Info\.{0,3}$')
+        details = one(r'^Details\.{0,3}$')
+        animations = one(r'^[AFR]nimations\.{0,3}$')
+        done = one(r'^Done$')
+        footer = one(r'^OptiFine')
+        if (all((quick, quality, details, animations, done, footer))
+                and 265 <= quick['y'] <= 305
+                and abs(quick['x'] - quality['x']) <= 12
+                and 280 <= quick['x'] - details['x'] <= 360
+                and abs(quick['y'] - quality['y'] + 42) <= 8
+                and abs(quality['y'] - details['y']) <= 8
+                and abs(details['x'] - animations['x']) <= 12
+                and abs(details['y'] - animations['y'] + 42) <= 8
+                and done['y'] > animations['y']
+                and footer['y'] > animations['y']):
+            return [dict(text='Shaders... [inferred from OptiFine video layout]',
+                         confidence=1.0, x=details['x'], y=quick['y'],
+                         inferred_layout=True)]
+        if (all((quality, details, animations, done, footer))
+                and 280 <= quality['y'] <= 360
+                and abs(quality['x'] - done['x']) > 100
+                and 280 <= quality['x'] - details['x'] <= 360
+                and abs(details['x'] - animations['x']) <= 12
+                and abs(quality['y'] - details['y'] + 42) <= 8
+                and abs(details['y'] - animations['y'] + 42) <= 8
+                and done['y'] > animations['y']
+                and footer['y'] > animations['y']):
+            return [dict(text='Shaders... [inferred from OptiFine video layout]',
+                         confidence=1.0, x=details['x'], y=quality['y'],
+                         inferred_layout=True)]
     if candidates or pattern != r'^Save$':
         return candidates
     saves = [word for word in words if word['confidence'] >= .60
@@ -253,7 +326,10 @@ def command_feedback(before, text, expected):
             previous[line] -= 1
         else:
             fresh.append(line)
-    feedback = '\n'.join(fresh)
+    # Entity tracking can emit this warning immediately after a successful
+    # teleport. It is renderer/network noise, not command feedback.
+    feedback = '\n'.join(line for line in fresh
+                         if not re.search(r'\[Render thread/WARN\]: Received passengers for unknown entity\s*$', line))
     if re.search(r'Unknown or incomplete command|Incorrect argument|Unknown entity|Unknown item|No permission|unexpected error occurred|cannot support that enchantment', feedback, re.I):
         return 'rejected'
     return 'accepted' if re.search(expected, feedback, re.I) else 'pending'
@@ -296,7 +372,7 @@ def complete_png(data):
     return False
 
 
-SHADER_MOD_NAMES = ("iris", "oculus", "optifine", "shaderloader")
+SHADER_MOD_NAMES = ("iris", "oculus", "optifine", "optiforge", "shaderloader")
 SHADERS_MENU_CONTROL = r'^(?:Shaders\s*\.{0,3}|of\.options\.shaders)$'
 OPTIFINE_OFF_CONTROL = r'^(?:[OQ]FF|of\.options\.shaders\.pack(?:None|hone|one))$'
 
@@ -384,7 +460,7 @@ def pack_control_pattern(filename):
     # and its version-prefix v as 4 or w. The following SL marker, complete
     # numeric version, and ZIP suffix stay exact.
     if filename.startswith('BSL_v10'):
-        pattern = pattern.replace('BSL_v10', r'[B6]SL_[v4wu]1[0a]', 1)
+        pattern = pattern.replace('BSL_v10', r'[B6]SL_[v4wu]1[0a@]', 1)
     elif filename.startswith('BSL_v'):
         pattern = pattern.replace('BSL_v', r'[B6]SL_[v4w]', 1)
     if filename.startswith('ComplementaryReimagined_'):
@@ -435,13 +511,13 @@ def menu_action(words, world, single_world=False):
     # Observed 26.2 pixel-font OCR alias. Require both native confirmation
     # controls before accepting the exact misread button; never infer position.
     experimental_title = any(re.fullmatch(
-        r'Worlds using Exper(?:imental|inental) Settings are not supported',
+        r'Worlds using Exper(?:imental|inental) Settings are (?:not|hot) supported',
         word['text'], re.I) for word in reliable)
-    backup_control = any(re.fullmatch(r'Create Backup and Load', word['text'], re.I)
+    backup_control = any(re.fullmatch(r'Create\s*Backup\s*(?:and|anid)\s*Load', word['text'], re.I)
                          for word in reliable)
     if experimental_title and backup_control:
         aliases = [word for word in reliable if re.fullmatch(
-            r"I\s*Kinow\s*WhatI'm\s*Coing!", word['text'], re.I)]
+            r"I\s*Kinow\s*WhatI'm\s*(?:Coing|Doing)!", word['text'], re.I)]
         if len(aliases) == 1:
             return 'confirm_experimental', aliases[0]
     for pattern, action in ((r'^Single\s*player$', 'singleplayer'),

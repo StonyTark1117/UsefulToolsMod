@@ -104,7 +104,8 @@ def click(display,window,x,y):
      menu_count+=1;last_menu=time.monotonic()
      current=smoke.window_id(display,5);frame=out/('reopen-menu-'+str(menu_count)+'.png')
      subprocess.run(['magick','import','-window',current,str(frame)],env={**smoke.os.environ,'DISPLAY':display,'WAYLAND_DISPLAY':''},check=True,timeout=20)
-     words=json.loads(subprocess.check_output(['/tmp/usefultools-spectral-ocr/bin/python',str(ROOT/'scripts/spectral-menu-ocr.py'),str(frame)],text=True))
+     ocr_python=os.environ.get('USEFUL_TOOLS_SPECTRAL_OCR_PYTHON',str(Path.home()/'.local/state/useful-tools-spectral/ocr/bin/python'))
+     words=json.loads(subprocess.check_output([ocr_python,str(ROOT/'scripts/spectral-menu-ocr.py'),str(frame)],text=True))
      (out/('reopen-menu-'+str(menu_count)+'.json')).write_text(json.dumps(words,indent=2)+'\n')
      import spectral_validation
      action=spectral_validation.menu_action(words,'New World')

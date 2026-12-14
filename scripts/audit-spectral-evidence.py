@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+from collections import Counter
 from pathlib import Path
 
 
@@ -36,10 +37,13 @@ def audit(directory, expected):
         for entity in ('ghost', 'wraith'):
             if entity + '-rain.png' in expected['captures'] and entity not in checked:
                 gaps.append('native rain state not acknowledged: ' + entity)
+    reported_artifacts=report.get('artifacts', {})
     for artifact, digest in expected['artifacts'].items():
-        if report.get('artifacts', {}).get(artifact) != digest:
+        if not any(Path(path).name==Path(artifact).name and actual==digest
+                   for path,actual in reported_artifacts.items()):
             gaps.append('artifact hash mismatch: ' + artifact)
-    if set(report.get('artifacts', {})) != set(expected['artifacts']):
+    identity=lambda artifacts: Counter((Path(path).name,digest) for path,digest in artifacts.items())
+    if identity(reported_artifacts) != identity(expected['artifacts']):
         gaps.append('unexpected or missing runtime artifact')
     if expected['mode'] == 'active':
         if report.get('shader_pack') != expected['shader_pack'] or not report.get('shader_activation_logged'):

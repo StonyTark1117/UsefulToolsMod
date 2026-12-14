@@ -13,6 +13,11 @@ displayURL="https://www.curseforge.com/minecraft/mc-mods/the-useful-tools-mod"
 issueTrackerURL="https://github.com/StonyTark1117/UsefulToolsMod-2.X-26.X-Forge/issues"
 description='''${mod_description}'''
 
+# Client-only renderer compatibility. Its pseudo targets are inert when
+# OptiFine is absent; the plugin checks the exact patched instruction shape.
+[[mixins]]
+config="usefultoolsmod.optifine-outline.mixins.json"
+
 [[dependencies.${mod_id}]]
     modId="forge"
     mandatory=true

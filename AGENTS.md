@@ -6,6 +6,31 @@ required configurations, validation coverage, and display/audio isolation
 before setup. Temporary scripts, ad hoc experiments, and packaged launchers
 must follow the same instructions as repository harnesses.
 
+## Branch continuity and resumption
+
+Before editing, run `git status --short --branch --untracked-files=normal`
+and `git worktree list`. This repository can contain many untracked validation
+captures; summarize directories and inspect the relevant evidence rather than
+dumping every file. Untracked does not mean disposable. Preserve existing work.
+Continue the branch/worktree assigned to this task across new sessions and
+compaction. Do not create a branch to get a clean tree, rename a task or avoid
+reconciling changes. The current checkout's `codex/recovery-checkpoint-20261010`
+name does not make it stale; inspect commits and working state. Do not switch
+it to another project's `main`. Use one stable separate worktree only when
+genuinely parallel work cannot reuse an existing task worktree.
+
+Record branch, absolute worktree path, HEAD, dirty files, full requested target
+scope, accepted rows and precise next action in the existing handoff. Resume
+from the current task record and newest evidence, not an old "still open" note.
+For retained runs verify actual owner, PID/cgroup, display, endpoint, game path,
+last input/readback and shutdown state before acting. A compaction does not
+require a new branch, new runtime or replay of accepted work. Historical or
+prunable worktree entries do not authorize deleting unique history/run data.
+
+Follow [WORKFLOW.md](WORKFLOW.md) for resource budgets, storage, input diagnostics
+and completion cleanup. It adapts the Coasters workflow lessons to this
+repository's own target matrix, launchers and audio/shader requirements.
+
 ## Supported versions are part of the contract
 
 All maintained targets are first-class and receive the requested features,
@@ -61,6 +86,14 @@ For 1.7.10, use Forge 10.13.4.1614 and the project's RetroFuturaGradle setup.
 launcher runs Gradle on Java 21. Do not confuse the Gradle JVM with the game's
 or compiled artifact's Java requirements. Preserve existing registry IDs,
 world migration, and side separation.
+
+Select the Gradle launcher JVM, compilation toolchain and game JVM separately
+from the target's build and launch harness. Verify the actual executables and
+versions before a run or when diagnosing a crash; propagate their intended
+environment to child processes. Do not trust the shell's default `java` or copy
+Fourth Dimension's Java-21-only policy here. The game targets currently span
+Java 8, 17, 21 and 25; some Gradle launchers intentionally differ. See the
+[runtime-selection procedure](WORKFLOW.md#runtime-and-launch-selection).
 
 When an API is unfamiliar, research it before treating it as an obstacle:
 
@@ -129,6 +162,15 @@ relevant captures with the validation evidence. Give concurrent runs separate
 displays, audio routes, and output paths. Clean up only resources owned by that
 run, including its processes and virtual audio server/sinks; never kill shared
 desktop or audio services.
+
+Independent tasks may send input concurrently on separately owned displays,
+game directories, worlds/ports and process units when host resources permit.
+Another task's input is not a global lock. Coordinate shared cases/resources;
+user-assigned parallel work on the same case may use independent copies and
+reconcile results. Respect a harness's actual shared GPU/backend lock; private
+displays alone do not make that constrained resource concurrent. Do not bypass
+the lock or stop another task to obtain it. Do not move Minecraft validation
+into ChatGPT's built-in workspace, which lacks this project's host setup.
 
 If isolation fails, stop the affected launch/input operation, investigate and
 repair the virtual environment, and continue other authorized work. Never fall
@@ -254,6 +296,13 @@ all-target goal complete while any required target or scenario lacks evidence.
 
 ## Blockers must establish an external obstruction
 
+After two inconclusive attempts using the same setup/input approach, preserve
+state and diagnose the actual failing layer before another launch. Name the
+changed precondition and expected readback for a targeted retry. This stops an
+unchanged method, not the assignment or live input permanently. Keep completing
+independent required rows. A setup repair is not a reason to invent new gates,
+drop a target, or abandon work that the owner can still resolve.
+
 An unresolved coding problem is unfinished work, not automatically a blocker.
 Before reporting that progress requires user input or an external change,
 provide:
@@ -271,6 +320,27 @@ work. A genuine external obstruction must remain visible as an incomplete
 requirement; it does not authorize dropping the target or declaring success.
 
 ## Documentation and completion must match evidence
+
+Maintain one authoritative current task/checklist and its per-target evidence;
+procedures explain how to finish it and do not create extra acceptance gates.
+Retain accepted rows unless a named code, dependency, setting or evidence defect
+affects their claim. An unrelated change, documentation edit or new whole-JAR
+hash alone does not invalidate them. Record scoped carry-forward with the old
+artifact identity and relevant unchanged inputs; never relabel an old capture
+as a fresh run. Changed behavior still needs fresh affected evidence, and
+required release/package audits remain required. This does not allow a pass on
+one target, loader or shader stack to replace another required row.
+
+Combine compatible build, gameplay, visual and lifecycle records to close the
+complete outcome. Review all original requirements at closure, but run only
+uncovered or invalidated checks unless the user requested a fresh full sweep.
+Do not restart a full campaign after every targeted fix, require an arbitrary
+repeat count, or turn every historical limitation into a new requirement.
+Documentation-only changes need document inspection, not builds or game runs.
+Visual-only changes need affected visual checks; changed geometry, hitboxes,
+state, persistence or networking need their affected behavioral checks too.
+Promised functionality remains mandatory; optional aesthetic preferences do not
+reopen completed acceptance.
 
 Do not edit support promises, acceptance checklists, tests, manifests, or audit
 criteria to make incomplete work appear complete. Improve tests to cover the
@@ -299,3 +369,9 @@ continue working through the outstanding rows.
 Verify evidence coverage, not just green exit codes or an agent-written report.
 Instructions alone are not an enforcement mechanism: do not claim this file
 creates CI protection or guarantees agent compliance.
+
+Completion also requires [verified runtime cleanup](WORKFLOW.md#completion-and-runtime-handoff).
+Save and stop owned clients/servers, then their displays, audio resources and
+run services. Verify exact PIDs/units and ports are released. Keep evidence and
+needed worlds on disk. An idle live client is not a handoff; leave it running
+only when a named continuing task explicitly accepts those exact resources.

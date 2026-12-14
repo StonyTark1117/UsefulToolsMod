@@ -58,7 +58,7 @@ After successful builds, collect canonically named binaries/source jars, generat
 scripts/assemble-release.py
 ```
 
-This writes only to `release/2.3.1/`; it does not publish, tag, or upload anything. The audit checks ZIP integrity, embedded versions, class-file Java levels, loader metadata, repaired block models, assets/data, and source coverage.
+This writes only to `release/2.3.2/`; it does not publish, tag, or upload anything. The audit checks ZIP integrity, embedded versions, class-file Java levels, loader metadata, repaired block models, assets/data, and source coverage.
 
 Run a bounded dedicated-server smoke test with:
 
@@ -104,5 +104,8 @@ hashes and packaged dependency bounds.
 ## Compatibility and release status
 
 See [COMPATIBILITY.md](COMPATIBILITY.md) for loader notes, migration rules, optional integrations, and known blockers. [CHANGELOG.md](CHANGELOG.md) tracks release changes, and [FUTURE_WORK.md](1.21.1/FUTURE_WORK.md) is the authoritative 2.3.1 acceptance checklist.
+
+The prepared 2.3.2 shader update has separate [release notes](docs/releases/2.3.2.md)
+and [shader acceptance evidence](validation/shader-support-2.3.2/recovery/acceptance-matrix.json).
 
 License: [CC0-1.0](LICENSE).

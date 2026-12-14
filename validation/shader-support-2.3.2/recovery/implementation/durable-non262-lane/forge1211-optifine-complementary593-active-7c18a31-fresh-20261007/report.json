@@ -930,7 +930,7 @@
     "shutdown-title-wait-2.png",
     "shutdown-title-wait-3.png"
   ],
-  "visual_verdict": "pass",
+  "visual_verdict": "incomplete",
   "gpu_virtualgl": {
     "path": "/home/braydon/.cache/useful-tools-spectral-recovery/virtualgl-3.1.5",
     "egl_device": "egl0",
@@ -5617,7 +5617,7 @@
   "shaders_disabled_control": false,
   "serial_render_lock": {
     "path": "/tmp/useful-tools-spectral-render.lock",
-    "wait_seconds": 0.000041560000681784004
+    "wait_seconds": 4.1560000681784004e-05
   },
   "serial_gpu_lock": {
     "wait_seconds": 0.011216421997232828,
@@ -6497,8 +6497,8 @@
     },
     "ghost-outline.png": {
       "capture_sha256": "dfc702e1996b09bf189cab2d5c03413975d91ba70860b8ec9ab9fc18708da812",
-      "verdict": "pass",
-      "note": "Manually inspected in the ten hash-verified review panels: publisher OptiFine J1 loads publisher Complementary Reimagined 5.9.3 with visibly active rendering; both entity toggle sequences show the native OptiFine Options, Video Settings, and Shaders screens, explicit OFF selection, exact ComplementaryReimagined_r5.9.3.zip reselection, vanilla shaders-off rendering, and restored Complementary rendering. Ghost and Wraith remain visible across day, night, native rain, backgrounds, and indoor scenes; movement, red damage tint, invisibility, spectator translucency, spectator-white translucency, native outlines, registered surfaces and lit states, armor and glint, inventory, projectiles, and the populated Spectral Infuser GUI are present and legible."
+      "verdict": "incomplete",
+      "note": "Manual reinspection on 2026-11-28 of this exact saved capture: entity face and particles are visible, but no distinct white native outline rim is visible. The earlier outline-present claim is unsupported. Required outline acceptance remains unresolved; vanilla-control disposition and private repair trials do not by themselves establish this required publisher-stack behavior. This is a saved-image review, not a new client run."
     },
     "wraith-movement-before.png": {
       "capture_sha256": "84bd513bc23b93236fcf3aa954930fc5e9dd367da750a31bdba3ef7d3c41ba89",
@@ -6532,8 +6532,8 @@
     },
     "wraith-outline.png": {
       "capture_sha256": "6a42e96f71c9e235cf9cfe471cf2cac47ac83f2b0259b074e2cc6ec0cce2dc11",
-      "verdict": "pass",
-      "note": "Manually inspected in the ten hash-verified review panels: publisher OptiFine J1 loads publisher Complementary Reimagined 5.9.3 with visibly active rendering; both entity toggle sequences show the native OptiFine Options, Video Settings, and Shaders screens, explicit OFF selection, exact ComplementaryReimagined_r5.9.3.zip reselection, vanilla shaders-off rendering, and restored Complementary rendering. Ghost and Wraith remain visible across day, night, native rain, backgrounds, and indoor scenes; movement, red damage tint, invisibility, spectator translucency, spectator-white translucency, native outlines, registered surfaces and lit states, armor and glint, inventory, projectiles, and the populated Spectral Infuser GUI are present and legible."
+      "verdict": "incomplete",
+      "note": "Manual reinspection on 2026-11-28 of this exact saved capture: entity face and particles are visible, but no distinct white native outline rim is visible. The earlier outline-present claim is unsupported. Required outline acceptance remains unresolved; vanilla-control disposition and private repair trials do not by themselves establish this required publisher-stack behavior. This is a saved-image review, not a new client run."
     },
     "surfaces-blocks-night-unlit.png": {
       "capture_sha256": "6beaa408135de69147e18d16bf2c2f7bd765f19932e62355d4dabd3509bed8a1",
@@ -6570,5 +6570,11 @@
       "verdict": "pass",
       "note": "Manually inspected in the ten hash-verified review panels: publisher OptiFine J1 loads publisher Complementary Reimagined 5.9.3 with visibly active rendering; both entity toggle sequences show the native OptiFine Options, Video Settings, and Shaders screens, explicit OFF selection, exact ComplementaryReimagined_r5.9.3.zip reselection, vanilla shaders-off rendering, and restored Complementary rendering. Ghost and Wraith remain visible across day, night, native rain, backgrounds, and indoor scenes; movement, red damage tint, invisibility, spectator translucency, spectator-white translucency, native outlines, registered surfaces and lit states, armor and glint, inventory, projectiles, and the populated Spectral Infuser GUI are present and legible."
     }
+  },
+  "outline_review_reconciliation": {
+    "date": "2026-11-28",
+    "record": "/home/braydon/Useful-Tools/validation/shader-support-2.3.2/recovery/implementation/reconciliation-assist-20261128/outline-review-corrections.json",
+    "preserved_report": "/home/braydon/Useful-Tools/validation/shader-support-2.3.2/recovery/implementation/reconciliation-assist-20261128/original-52-report.json",
+    "scope": "Only Ghost/Wraith outline assertions reopened; unrelated scene reviews retained."
   }
 }

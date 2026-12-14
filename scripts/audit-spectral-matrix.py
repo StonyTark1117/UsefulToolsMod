@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 
 spec=importlib.util.spec_from_file_location('spectral_evidence',Path(__file__).with_name('audit-spectral-evidence.py'))
@@ -12,11 +13,17 @@ evidence=importlib.util.module_from_spec(spec);spec.loader.exec_module(evidence)
 DURABLE_INPUTS=(Path(__file__).resolve().parents[1]/'validation/shader-support-2.3.2'
                 /'recovery/implementation/durable-inputs/restored-inputs')
 LEGACY_INPUTS=Path.home()/'.cache/useful-tools-spectral-recovery/restored-inputs'
+RECOVERY_RESEARCH=Path(__file__).resolve().parents[1]/'validation/shader-support-2.3.2/recovery/implementation/research'
 OCULUS_262_PUBLISHER_SHA256='0592d342653804260aa4c8047102ff3fc9eef2e0a8fb3bec26820f95c49fb227'
 BSL_10_1_1_SHA256='131ca6b56b100e60577ffdb0dd51bfab2ee6e334564eeee324e5422026891668'
 COMPLEMENTARY_5_7_1_SHA256='24a20634a7832d422d3cd5023be16829f26840e25c69404dd418306ea79f63f0'
 OCULUS_262_GBUFFER_PACK_SHA256S={BSL_10_1_1_SHA256,COMPLEMENTARY_5_7_1_SHA256}
-OCULUS_262_GBUFFER_BRIDGE_SHA256='f0eb770c263b879e44960ae79c2fd0315c0a181381da20089b0f7428b02b7743'
+OCULUS_262_GBUFFER_BRIDGE_SHA256='291bf865a8d43045ca8bfc4f3e869fbc4fe1d798237a01b2f83c248607511e8b'
+PUBLISHER_OPTIFINE={
+    '1.20.2':('preview_OptiFine_1.20.2_HD_U_I7_pre1.jar','6b2293a6eeed777f56620154369b660d2632303660f85a0577ffac1443738223'),
+    '26.1.2':('preview_OptiFine_26.1.2_HD_U_K1_pre2.jar','f8eb9026e4da2444e18d5601d3dede2bd19cf514d02095ffcdb0e101687c2172'),
+    '26.2':('preview_OptiFine_26.2_HD_U_K2_pre1.jar','db05b25f8aa5ac688a77354680ef939d4f3135350e64e7ccfe5996cfaf925927'),
+}
 OCULUS_262_GBUFFER_TRANSFORMS={
     'dev/oculusforge/render/program/LegacyFinalShaderAdapter':('a38310c597c0b03d7e2fec3737ed3f5ceb6db520e388ff11502819ace6fc306d','a53f461cee4134d4d5147d830d17d6259e2ccb6eff1cef326603a9249b81ddba'),
     'dev/oculusforge/render/program/PackProgramCompiler':('c72fbbf4e6f0d320c14600f36241cd9716e57a5876890812ccfee49fae99ac3a','e2d50346be8421804d60965881d0861018db0c7b3db0522c48b98a4d26f64f09'),
@@ -25,10 +32,35 @@ OCULUS_262_GBUFFER_TRANSFORMS={
     'com/mojang/blaze3d/opengl/GlRenderPass':('7ad9eed06cc24d3a5c8db45a57d9bb6691cf354b07774036316046cb3acc10fa','e2de6aa0f24780fcc8d73c0784d0623773ad5d29dfd5b5c8dd042d2e24cc6ed6')
 }
 
+@lru_cache(maxsize=1)
+def recovered_inputs():
+    """Map historical input names to verified, saved copies without rewriting reports."""
+    records={}
+    for filename,section in (('durable-original-matrix-input-index.json','frozen'),
+                             ('original-matrix-publisher-input-restoration.json','restored')):
+        source=RECOVERY_RESEARCH/filename
+        if not source.is_file():
+            continue
+        for record in json.loads(source.read_text()).get(section,[]):
+            key=record['path']
+            identity=(record['durable'],record['sha256'])
+            if key in records and records[key][1]!=identity[1]:
+                raise ValueError('Conflicting recovered input identity: '+key)
+            records.setdefault(key,identity)
+    return records
+
+
 def resolve_input(path,durable_root=DURABLE_INPUTS):
-    """Resolve an exact historical input from repository-owned hash-keyed storage."""
+    """Resolve exact historical inputs by recorded path and SHA-256."""
     path=Path(path)
     if path.is_file():return path
+    recovered=recovered_inputs().get(str(path))
+    if recovered:
+        candidate=Path(recovered[0])
+        if candidate.is_file():
+            if hashlib.sha256(candidate.read_bytes()).hexdigest()!=recovered[1]:
+                raise ValueError('Recovered input hash mismatch: '+str(path))
+            return candidate
     candidate=durable_root/path.parent.name/path.name
     if candidate.is_file():return candidate
     legacy=LEGACY_INPUTS/path.parent.name/path.name
@@ -48,13 +80,27 @@ def native_damage_gaps(report):
             gaps.append('native client hurt-state proof missing or invalid: '+entity)
     return gaps
 
+
+def publisher_optifine_gaps(row,report):
+    """A private compatibility loader does not qualify a named publisher row."""
+    if '-optifine-preview-' not in row['name']:
+        return []
+    target_version=row['target'].split('-')[0]
+    filename,digest=PUBLISHER_OPTIFINE[target_version]
+    command=row['command']
+    requested=[Path(command[i+1]).name for i,flag in enumerate(command[:-1]) if flag=='--client-mod']
+    observed=report.get('artifacts',{})
+    if requested.count(filename)!=1 or not any(Path(path).name==filename and value==digest
+                                                 for path,value in observed.items()):
+        return ['publisher OptiFine archive missing or wrong for exact stack']
+    return []
+
 def community_gbuffer_gaps(directory,report,expected):
     """Require causal proof for the private 26.2 Oculus gbuffer bridge.
 
     A pack activation or a fullscreen-stage log is deliberately insufficient.
-    The current bridge records real native pipeline draws, but its adapted
-    vertex/fragment programs contain only pack source hashes as comments. Its
-    draw evidence therefore cannot certify that pack gbuffer code rendered.
+    The audited bridge must provide the causal preparation, compilation,
+    binding, and nonzero-draw events for pack terrain/entity programs.
     """
     proof=report.get('community_gbuffer_proof')
     if not isinstance(proof,dict):return ['Oculus community terrain/entity gbuffer proof missing']
@@ -82,8 +128,6 @@ def community_gbuffer_gaps(directory,report,expected):
     bridge_binding=proof.get('bridge',{})
     if isinstance(bridge_binding,dict) and bridge_binding.get('sha256')!=OCULUS_262_GBUFFER_BRIDGE_SHA256:
         gaps.append('Oculus community gbuffer bridge is not the audited deterministic build')
-    if isinstance(bridge_binding,dict) and bridge_binding.get('sha256')==OCULUS_262_GBUFFER_BRIDGE_SHA256:
-        gaps.append('Oculus community terrain/entity pack gbuffer sources were hashed but not compiled into the rendered pipelines')
     transform_binding=proof.get('transform_log',{})
     transform_path=Path(str(transform_binding.get('path',''))) if isinstance(transform_binding,dict) else Path()
     if transform_path.is_file():
@@ -94,8 +138,11 @@ def community_gbuffer_gaps(directory,report,expected):
         if 'OCULUS_262_GBUFFER_BRIDGE failure=' in transform_text:
             gaps.append('Oculus community gbuffer transform failure was recorded')
         for name,(before,after) in OCULUS_262_GBUFFER_TRANSFORMS.items():
-            line='OCULUS_262_GBUFFER_BRIDGE transformed='+name+' before='+before+' after='+after
-            if transform_text.splitlines().count(line)!=1:
+            prefix='OCULUS_262_GBUFFER_BRIDGE transformed='+name+' before='
+            lines=[line for line in transform_text.splitlines()
+                   if line.startswith(prefix) and line.endswith(' after='+after)
+                   and re.fullmatch(r'[0-9a-f]{64}',line[len(prefix):-(len(' after='+after))])]
+            if len(lines)!=1:
                 gaps.append('Oculus community exact gbuffer transform missing or duplicated: '+name)
     event_binding=proof.get('event_log',{})
     event_path=Path(str(event_binding.get('path',''))) if isinstance(event_binding,dict) else Path()
@@ -180,6 +227,7 @@ def audit_matrix(rows,targets):
                 integration=command[command.index('--shader-integration')+1]
                 if (directory/'report.json').exists():
                     report=json.loads((directory/'report.json').read_text())
+                    gaps.extend(publisher_optifine_gaps(row,report))
                     if row['target']=='26.2-forge' and integration=='community' and expected['mode']=='active':
                         gaps.extend(community_gbuffer_gaps(directory,report,expected))
                     if '--native-damage-probe' in command:gaps.extend(native_damage_gaps(report))

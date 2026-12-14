@@ -16,6 +16,15 @@ SPEC.loader.exec_module(validation)
 
 
 class SpectralValidationTests(unittest.TestCase):
+    def test_shader_backend_diagnostics_include_iris_fatal_outline_error(self):
+        log = '\n'.join([
+            '[Render thread/ERROR] [Iris/FATAL]: Missing program minecraft:entity_outline/0 in override list.',
+            '[Render thread/ERROR] [com.mojang.blaze3d.platform.Window/]: X11 cursor unavailable',
+            '[Render thread/ERROR] [OptiFine]: OpenGL error 1282',
+        ])
+        self.assertEqual([log.splitlines()[0], log.splitlines()[2]],
+                         validation.shader_backend_diagnostic_lines(log))
+
     def test_fully_black_required_scenes_are_rejected_without_flagging_controls(self):
         from PIL import Image
 
@@ -193,6 +202,63 @@ class SpectralValidationTests(unittest.TestCase):
         for label in ('of.options.shaders.packDefault','BSL_v10.1.2.zip'):
             self.assertIsNone(re.search(validation.OPTIFINE_OFF_CONTROL,label,re.I))
 
+    def test_optifine_video_menu_layout_recovers_occluded_shaders_label(self):
+        words = [
+            {'text':'Qualit..','confidence':.71,'x':586,'y':327.5},
+            {'text':'Details...','confidence':.84,'x':266,'y':369.5},
+            {'text':'Animations...','confidence':.79,'x':264,'y':411.5},
+            {'text':'Done','confidence':.69,'x':425,'y':458},
+            {'text':'OptiFineH I7_prel U','confidence':.71,'x':116,'y':467},
+        ]
+        found = validation.shader_menu_control_candidates(words, validation.SHADERS_MENU_CONTROL)
+        self.assertEqual(1, len(found))
+        self.assertEqual((266, 327.5), (found[0]['x'], found[0]['y']))
+        self.assertTrue(found[0]['inferred_layout'])
+        self.assertEqual([], validation.shader_menu_control_candidates(words[:-1], validation.SHADERS_MENU_CONTROL))
+        self.assertEqual([], validation.shader_menu_control_candidates(words, r'^Shader Options$'))
+        words[2] = {'text':'Fnimations...','confidence':.79,'x':264,'y':411.5}
+        self.assertEqual(1, len(validation.shader_menu_control_candidates(
+            words, validation.SHADERS_MENU_CONTROL)))
+
+    def test_optifine_2612_video_menu_recovers_occluded_shaders_label(self):
+        words = [
+            {'text':'Quick Info...', 'confidence':.88, 'x':585.25, 'y':285.25},
+            {'text':'Quality...', 'confidence':.80, 'x':585.5, 'y':327.75},
+            {'text':'Details...', 'confidence':.79, 'x':265.75, 'y':327.75},
+            {'text':'Rnimations...', 'confidence':.81, 'x':264.75, 'y':369.75},
+            {'text':'Done', 'confidence':.70, 'x':425, 'y':458},
+            {'text':'OptiFine HD K1_pre2 U', 'confidence':.82, 'x':114.5, 'y':467.25},
+        ]
+        found = validation.shader_menu_control_candidates(words, validation.SHADERS_MENU_CONTROL)
+        self.assertEqual(1, len(found))
+        self.assertEqual((265.75, 285.25), (found[0]['x'], found[0]['y']))
+        self.assertTrue(found[0]['inferred_layout'])
+        self.assertEqual([], validation.shader_menu_control_candidates(words[:-1], validation.SHADERS_MENU_CONTROL))
+        words[0]['text'] = 'Quiek Info...'
+        self.assertEqual((265.75, 285.25), tuple(
+            validation.shader_menu_control_candidates(words, validation.SHADERS_MENU_CONTROL)[0][axis]
+            for axis in ('x', 'y')))
+        words[0]['y'] = 320
+        self.assertEqual([], validation.shader_menu_control_candidates(words, validation.SHADERS_MENU_CONTROL))
+
+    def test_selected_world_button_infers_only_from_full_native_menu(self):
+        pattern = r'^[PF]lay Sele[co]ted [WHM]orld$'
+        words = [
+            {'text': 'Surival Mode, Commands, Version: 26.1.2', 'confidence': .87,
+             'x': 430.5, 'y': 156.0},
+            {'text': 'Create New Morld', 'confidence': .80, 'x': 585.0, 'y': 395.5},
+            {'text': 'Delete', 'confidence': .80, 'x': 346.5, 'y': 443.5},
+            {'text': 'Re-Create', 'confidence': .82, 'x': 503.5, 'y': 443.75},
+            {'text': 'Back', 'confidence': .78, 'x': 661.75, 'y': 443.75},
+        ]
+        found = validation.shader_menu_control_candidates(words, pattern)
+        self.assertEqual(1, len(found))
+        self.assertEqual((269.75, 395.5), (found[0]['x'], found[0]['y']))
+        self.assertTrue(found[0]['inferred_layout'])
+        self.assertEqual([], validation.shader_menu_control_candidates(words[:-1], pattern))
+        words[0]['y'] = 250
+        self.assertEqual([], validation.shader_menu_control_candidates(words, pattern))
+
     def test_isolated_world_row_survives_unreadable_title_and_morld_ocr(self):
         words=[dict(text='Play Selected Morld',confidence=.81,x=268,y=395),
                dict(text='Survival Mode, Commands, Version: 1.2l.1',confidence=.86,x=429,y=153)]
@@ -350,6 +416,8 @@ class SpectralValidationTests(unittest.TestCase):
         self.assertEqual('pending', validation.command_feedback(previous, 'Set the time to 6000', 'Set the time'))
         self.assertEqual('accepted', validation.command_feedback(previous, 'Set the time to 6000\nSet the time to 6000', 'Set the time'))
         self.assertEqual('rejected', validation.command_feedback([], 'Unknown entity\nSet the time to 6000', 'Set the time'))
+        self.assertEqual('accepted', validation.command_feedback([], '[13:29:50] [Render thread/INFO]: [System] [CHAT] Teleported StonyTark17 to 0.500000, 205.000000, 3.500000\n[13:29:50] [Render thread/WARN]: Received passengers for unknown entity', 'Teleported StonyTark17'))
+        self.assertEqual('rejected', validation.command_feedback([], '[13:29:50] [Render thread/WARN]: Received passengers for unknown entity\nUnknown entity', 'Teleported StonyTark17'))
 
     def test_infuser_client_inventory_rejects_observed_empty_and_stale_slots(self):
         header = '1000 com.stonytark.usefultoolsmod.block.entity.SpectralInfuserMenu\n'
@@ -454,6 +522,7 @@ class SpectralValidationTests(unittest.TestCase):
         self.assertRegex('BSL_v10.1.2.zip', pattern)
         self.assertRegex('BSL_410.1.2.zip', pattern)
         self.assertRegex('BSL_u1a.1.2.zip', pattern)
+        self.assertRegex('BSL_v1@.1.2.zip', pattern)
         for incorrect in ['BSL_410.1.1.zip', 'BSL_410.1.20.zip', 'BSL_410.1.2.zp', '6SL_10.1.2.zp']:
             self.assertIsNone(re.search(pattern, incorrect, re.I))
 
@@ -469,6 +538,15 @@ class SpectralValidationTests(unittest.TestCase):
         self.assertIs(button, observed)
         self.assertIsNone(validation.menu_action([title, backup, dict(button, confidence=.5)], 'New World'))
         self.assertIsNone(validation.menu_action([title, backup, button, dict(button, x=800)], 'New World'))
+
+    def test_experimental_confirmation_pre5_ocr_aliases_require_both_controls(self):
+        button = dict(text="IKinowWhatI'mDoing!", confidence=.9169, x=585.25, y=273.75)
+        title = dict(text='Worlds using Experimental Settings are hot supported', confidence=.965, x=425.5, y=107.5)
+        backup = dict(text='CreateBackupanid Load', confidence=.929, x=266.75, y=273.75)
+        self.assertIsNone(validation.menu_action([title, button], 'New World'))
+        self.assertIsNone(validation.menu_action([backup, button], 'New World'))
+        self.assertEqual(('confirm_experimental', button),
+                         validation.menu_action([title, backup, button], 'New World'))
 
     def test_forge_warning_button_pixel_font_confusion(self):
         words=[dict(text='Warnings while loading mods', confidence=.9,x=400,y=20),dict(text='Froceed to main menu',confidence=.9,x=423,y=451)]
@@ -553,7 +631,7 @@ class SpectralValidationTests(unittest.TestCase):
             [dict(words[0], text='This guide explains how to know what you are doing')], 'New World'))
 
     def test_baseline_rejects_accidental_shader_dependencies(self):
-        for name in ('iris-fabric.jar', 'oculus.jar', 'OptiFine.jar'):
+        for name in ('iris-fabric.jar', 'oculus.jar', 'OptiFine.jar', 'OptiForge-Reforged.jar'):
             with self.assertRaises(ValueError):
                 validation.validation_mode('baseline', None, False, [Path(name)])
         self.assertEqual('baseline', validation.validation_mode(None, None, False, [Path('fabric-api.jar')]))
@@ -562,6 +640,7 @@ class SpectralValidationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validation.validation_mode('disabled', None, True, [])
         self.assertEqual('disabled', validation.validation_mode(None, None, True, [Path('oculus.jar')]))
+        self.assertEqual('disabled', validation.validation_mode(None, None, True, [Path('OptiForge-Reforged.jar')]))
 
     def test_optifine_disabled_replaces_inherited_active_pack(self):
         with tempfile.TemporaryDirectory() as directory:

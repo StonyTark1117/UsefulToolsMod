@@ -45,7 +45,7 @@ if os.environ.get('USEFUL_TOOLS_SPECTRAL_FROZEN_RUN')!='1':
             temporary.write_bytes(data);temporary.replace(path)
     frozen_env=dict(os.environ,USEFUL_TOOLS_SPECTRAL_FROZEN_RUN='1',USEFUL_TOOLS_SPECTRAL_REPOSITORY_ROOT=str(repository))
     os.execvpe(sys.executable,[sys.executable,str(frozen/'validate-packaged-spectral.py'),*sys.argv[1:]],frozen_env)
-from spectral_validation import COMMUNITY_MOD_CONTROL, shader_state_control_pattern, shader_menu_control_candidates, classic_beddium_observation, SHADERS_MENU_CONTROL, OPTIFINE_OFF_CONTROL, acquire_client_admission, native_frame_observation, isolate_world_selection, install_weather_control, requested_wraith_floor, validation_mode, configure_shaders, activation_reported, set_option, set_instance_option, menu_action, complete_png, infuser_fixture_nbt, native_console_errors, enchanted_sword_fixture, pack_control_pattern, reserve_display, populated_infuser_client_slots, native_command_status, command_feedback, native_hurt_observation, validate_manifest_agent_logs, map_root_ocr_to_window, extract_community_gbuffer_proof, fully_black_entity_scenes, record_black_scene_verdict
+from spectral_validation import COMMUNITY_MOD_CONTROL, shader_state_control_pattern, shader_menu_control_candidates, classic_beddium_observation, SHADERS_MENU_CONTROL, OPTIFINE_OFF_CONTROL, acquire_client_admission, native_frame_observation, isolate_world_selection, install_weather_control, requested_wraith_floor, validation_mode, configure_shaders, activation_reported, set_option, set_instance_option, menu_action, complete_png, infuser_fixture_nbt, native_console_errors, enchanted_sword_fixture, pack_control_pattern, reserve_display, populated_infuser_client_slots, native_command_status, command_feedback, native_hurt_observation, validate_manifest_agent_logs, map_root_ocr_to_window, extract_community_gbuffer_proof, fully_black_entity_scenes, record_black_scene_verdict, shader_backend_diagnostic_lines
 
 ROOT = Path(os.environ.get('USEFUL_TOOLS_SPECTRAL_REPOSITORY_ROOT',str(Path(__file__).resolve().parents[1])))
 OCR_SCRIPT=Path(__file__).with_name('spectral-menu-ocr.py')
@@ -58,7 +58,9 @@ p.add_argument('--minecraft-version')
 p.add_argument('--java-path', type=Path)
 p.add_argument('--world-source', type=Path, help='A version-matched disposable QA saves directory')
 p.add_argument('--menu-world', action='store_true', help='Enter the copied world through the normal menus instead of Quick Play')
-p.add_argument('--ocr-python', type=Path, default=Path('/tmp/usefultools-spectral-ocr/bin/python'),
+p.add_argument('--ocr-python', type=Path,
+               default=Path(os.environ.get('USEFUL_TOOLS_SPECTRAL_OCR_PYTHON',
+                           str(Path.home()/'.local/state/useful-tools-spectral/ocr/bin/python'))),
                help='Python environment with rapidocr-onnxruntime for verified normal-menu navigation')
 p.add_argument('--loader-uid', required=True)
 p.add_argument('--loader-version', required=True)
@@ -320,7 +322,9 @@ def command(text, expected):
     while time.monotonic()<deadline:
         if token:
             acknowledgement=work/'spectral-state.log.command-ack'
-            transport=native_command_status(acknowledgement.read_text() if acknowledgement.exists() else '',token)
+            try: acknowledgement_text=acknowledgement.read_text()
+            except FileNotFoundError: acknowledgement_text=''
+            transport=native_command_status(acknowledgement_text,token)
             if transport=='FAILED':
                 report['commands'].append(dict(command=text,accepted=False,native_transport='failed'))
                 raise RuntimeError('Native client command transport failed: '+text)
@@ -332,7 +336,7 @@ def command(text, expected):
             evidence=dict(command=text,accepted=True)
             if token:
                 evidence.update(native_transport='client connection',request_token=token,
-                                native_method=acknowledgement.read_text().splitlines()[2])
+                                native_method=acknowledgement_text.splitlines()[2])
             report['commands'].append(evidence); return
         time.sleep(.1 if token else .3)
     report['commands'].append(dict(command=text,accepted=False))
@@ -441,7 +445,7 @@ def navigate_menu(world, index):
                 raise
         report.setdefault('menu_actions',[]).append(dict(action=kind,control=word,frame=name+'.png'))
 
-def verify_shader_state(expected):
+def verify_shader_state(expected, wait_seconds=5):
     if expected:
         from lighting_shader_diagnostics import compiler_failures
         failures = compiler_failures(game_log())
@@ -451,7 +455,7 @@ def verify_shader_state(expected):
     if not (work/'runtime-probe.jar').is_file():
         report['live_shader_state']='unverified: runtime probe absent'
         return
-    deadline=time.monotonic()+5
+    deadline=time.monotonic()+wait_seconds
     while time.monotonic()<deadline:
         probe=work/'spectral-state.log'
         if probe.exists():
@@ -627,7 +631,7 @@ def community_toggle(enabled, entity):
     # its current value before changing it, and the live service proves Save.
     click_control(shader_state_control_pattern(not enabled),prefix+'state')
     click_control(r'^Save$',prefix+'save')
-    time.sleep(8);verify_shader_state(enabled)
+    time.sleep(8);verify_shader_state(enabled, wait_seconds=180 if enabled else 5)
     click_control(r'^Done$',prefix+'done')
     key('Escape');key('Escape');time.sleep(2)
 
@@ -850,8 +854,8 @@ try:
     report['native_cloud_control']={cloud_key:False,'reason':'Prevent native clouds occluding the entity fixture at height 200'}
     for name,value in dict(fullscreen='false',guiScale='2',renderDistance='4',simulationDistance='5',maxFps='260' if a.uncapped else '30',pauseOnLostFocus='false',onboardAccessibility='false',resourcePacks='[]',enableVsync='false').items():
         options=re.sub(r'^'+name+r':.*\n?', '',options,flags=re.M)+name+':'+value+'\n'
-    if a.uncapped and a.minecraft_version=='26.1.2':
-        # This pinned client exposes only AFK and minimized inactivity modes.
+    if a.uncapped and a.minecraft_version in ('26.1.2','26.2'):
+        # These pinned clients expose only AFK and minimized inactivity modes.
         # AFK silently clamps later 1800-frame repeats to 30 FPS even while
         # maxFps is 260 and VSync is off; use the native minimized-only mode.
         options=re.sub(r'^inactivityFpsLimit:.*\n?', '',options,flags=re.M)+'inactivityFpsLimit:"minimized"\n'
@@ -1058,7 +1062,18 @@ try:
         raise RuntimeError('Exact loader version absent from runtime log: '+runtime_pin)
     report['runtime_loader_pin_acknowledged']=runtime_pin
     if a.shader_pack:
-        report['shader_activation_logged']=activation_reported(game_log(), a.shader_integration, a.shader_pack.name)
+        shader_log=game_log()
+        report['shader_activation_logged']=activation_reported(shader_log, a.shader_integration, a.shader_pack.name)
+        if not report['shader_activation_logged'] and a.shader_integration=='optifine' and a.minecraft_version!='1.7.10':
+            # OptiForge can announce the pack before latest.log starts. Require
+            # that announcement in this run's launcher log plus a compiled shader
+            # program in the game's own log; either alone is too weak.
+            launcher_log=(work/'launcher-private.log').read_text(errors='replace')
+            report['shader_activation_logged']=(
+                activation_reported(launcher_log, a.shader_integration, a.shader_pack.name)
+                and bool(re.search(r'\[Shaders\] Program loaded:', shader_log)))
+            if report['shader_activation_logged']:
+                report['shader_activation_log_sources']=['launcher-private.log:pack', 'latest.log:program']
         if not report['shader_activation_logged']:raise RuntimeError('Requested shader activation not reported')
     if a.lighting_qa and not a.lighting_startup_only:
         if a.minecraft_version == '1.7.10':
@@ -1588,7 +1603,7 @@ finally:
         if report.get('status') == 'captures_complete':
             report.update(status='verification_failed',
                           error='Required entity scene pixel check could not complete')
-    report['shader_backend_diagnostics']=[line for line in game_log().splitlines() if re.search(r'OpenGL.*error|Invalid argument type',line,re.I)]
+    report['shader_backend_diagnostics']=shader_backend_diagnostic_lines(game_log())
     if a.shader_integration=='community' and mode=='active' and a.shader_pack:
         try:
             publisher_sha=next((digest(path) for path in a.client_mod

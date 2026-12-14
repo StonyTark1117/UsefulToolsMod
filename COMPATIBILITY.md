@@ -31,6 +31,126 @@ The classic adapter retains the original v1.6 registrations and adds the complet
 
 RetroFuturaGradle `1.4.0` was requested in the original plan but has no published plugin marker in the upstream repository. The classic build therefore pins the final available 1.x release, `1.4.9`, with Gradle 8.8; Gradle runs on Java 21 and the Minecraft/mod toolchain remains Java 8.
 
+## OptiFine installation decision (December 8, 2026)
+
+The supported user experience is normal installation of Useful Tools and a
+compatible published OptiFine/loader combination. Users must not need private
+Java agents, donor archives, manually rewritten dependency JARs, or diagnostic
+JVM flags. Useful Tools remains usable without OptiFine.
+
+Prefer a compatible published runtime that works without a private bridge.
+Where a runtime fix is demonstrably indispensable, ship the owned compatibility
+implementation inside the target's Useful Tools artifact, enabled automatically
+only on the physical client with the supported OptiFine version and bytecode/API
+shape. Presence alone is insufficient. Do not apply speculative transformations
+to unknown versions; preserve normal non-OptiFine behavior and identify an
+unsupported combination clearly. Shader toggles must continue to work.
+
+Do not bundle the diagnostic bridge wholesale. Its timing observers, capture
+hooks and trace files stay in validation tooling. Extract necessary runtime
+fixes into the target's supported early loading/transform mechanism; ordinary
+late mod initialization cannot be assumed to replace a premain transformer.
+Do not ship copied donor Minecraft/OptiFine classes as a shortcut. Use owned
+patch code against installed dependencies with documented provenance, or a
+compatible published integration. A separate shader loader required by the
+platform is distinct from an undocumented private testing dependency.
+
+An unavailable or failing public OptiFine loader does not by itself hold back
+the Useful Tools JAR for that Minecraft/loader target. Once the target's normal
+build, packaged artifact, OptiFine-absent client, server, and other applicable
+release checks pass, it may ship with **public OptiFine compatibility untested**
+for that exact combination. Record the published versions checked, the failing
+layer and evidence, and recheck when a compatible loader is released. Do not
+describe private-derived tests as public compatibility, and do not advertise
+the untested pairing as supported. This release disposition does not waive
+checks for a working published stack or change the historical shader matrix.
+
+**Current public OptiFine qualification: partial.** The 60 selected validation
+checks passed their recorded setups, but this does not prove normal
+installation on every target. The local release bundle passes package audit;
+the two exact untested public pairings below are permitted to ship with that
+status:
+the [target-by-target OptiFine delivery record](validation/shader-support-2.3.2/recovery/implementation/production-install/optifine-release-disposition-20261213.md)
+separates direct public-stack evidence from private setup results and the
+two exact targets allowed to release with public compatibility untested.
+
+- Forge 26.2 K2 pre5 historical acceptance used an external `-javaagent`
+  bridge plus a donor archive. The guarded in-mod repair now covers its
+  frame-pass, shader-menu, outline and native program-cache fixes. The native
+  bind repair also resets OptiFine's uniform registries; matched diagnostics
+  removed the earlier `entityColor`/`renderStage` GL warnings. A packaged
+  Useful Tools JAR passed no-hint published OptiForge 1.4.0 + OptiFine K2 pre5
+  BSL and Complementary shader toggles, outline controls and six lighting
+  scenes without that bridge, donor or repair properties. Fresh runs of the
+  rebuilt artifact passed Ghost/Wraith on/off/on toggles and seven surface
+  captures per pack, with 73/73 surface commands, 26/26 toggle commands, clean
+  exits and no shader backend errors. Fresh entity-state and outline runs also
+  passed 62/62 commands per pack, including vanilla sheep glowing controls.
+  Fresh full-scene sweeps then passed 44/44 commands per pack for Ghost and
+  Wraith across day, night, rain, dark and bright backdrops, and indoor scenes;
+  all twelve originals per pack were visually reviewed with no shader compile
+  or backend errors.
+  OptiFine-absent client/server smokes passed. A synthetic packaged-client
+  differential showed that the loaded version guard adds its repair method
+  for official K2 pre5 and skips it when only the loaded version constant
+  differs. Actual public unsupported-version shader behavior is untested.
+  The older bridge captures remain historical evidence only.
+- NeoForge 1.20.2 packages optional outline, I7 pre1 macro-parser, native
+  Reflector entity, render-stage and tooltip repairs, and the guarded
+  `SpriteContents` constructor repair. The sprite repair has a strict build,
+  exact private-candidate byte comparison, and absent-client/server controls;
+  it has not passed a normal OptiFine-present install. The Reflector repair has
+  a strict build, absent-client/server smokes, and packaged diagnostics that
+  observed restored stage callbacks and tooltip text, color, cancellation and
+  restoration. The accepted I7-derived runtime and loader still contain other
+  private changes. Original published OptifiNeoforge 2.0.0 plus OptiFine I7
+  pre1 fails during early service scanning at the pinned SecureJarHandler
+  constructor; its published JAR also lacks the generated payload used by the
+  private derived loader. A fresh single-artifact additional-class-locator
+  probe reached Useful Tools' early service but could not intercept that
+  module-layer class; the same constructor failure remained. Public-runtime
+  installation remains unqualified. The maintained Useful Tools JAR contains
+  no nested loader, OptiFine, donor, or dependency JAR; see the dated package
+  audit in the recovery evidence.
+- Forge 26.1.2's earlier OptiFine K1 pre2 shader checks used a private
+  admission bridge and donor renderer. A fresh
+  [publisher probe](validation/shader-support-2.3.2/recovery/implementation/production-install/forge2612-published-optiforge-probes-20261213.md)
+  on pinned Forge 64.0.8 reached a world with OptiForge 1.4.0 but did not
+  load OptiFine. The publisher-listed OptiForge 1.0.2 archive failed
+  SecureJar creation with an invalid ZIP entry size before world entry.
+  The author's documented K1 pre2 world-loading example uses Forge 64.1.5,
+  a different runtime. Public OptiFine compatibility on the maintained pin
+  remains untested; these exact probes do not establish general
+  incompatibility. The older pinned active-pack composition supplied a
+  private admission harness and `-Doptiforge.*` discovery properties, so its
+  published loader binary alone does not qualify a no-hint installation.
+  An otherwise qualified JAR may release with public OptiFine untested.
+- Several older Forge targets already contain optional outline integrations.
+  Their accepted evidence remains valid for its stated configuration; this
+  decision does not require adding hooks to unaffected targets.
+
+The checked published OptiFine pairings have a recorded delivery disposition.
+Recheck Forge 26.1.2 and NeoForge 1.20.2 when a compatible public loader is
+released; until then their public OptiFine status is untested under the release
+rule above. The Forge 26.2 published stack passed the scoped behavior in the
+dated production evidence. Other private shader backends in the historical
+matrix retain their recorded setup identities and are not public-install claims.
+
+The December 13 [publisher file list](https://www.curseforge.com/minecraft/mc-mods/optifineoforge/files/all)
+still shows 2.0.0 as the 1.20.2 NeoForge release; later versions on that list
+target different Minecraft versions. This search does not prove that no other
+compatible implementation exists. An [official K2 pre4 diagnostic](validation/shader-support-2.3.2/recovery/implementation/production-install/forge262-k2pre4-guard-control-20261213.md)
+on pinned Forge 65.1.2 reached a world without loading OptiFine's `Shaders`
+target. The [synthetic loaded-version differential](validation/shader-support-2.3.2/recovery/implementation/production-install/forge262-loaded-version-guard-20261213.md)
+checks the plugin gate without treating an altered archive as a public
+compatibility result.
+
+On December 13, the complete 16-target build matrix and catalog audit passed.
+The local release assembler and release audit produced 16 binary and 16 source
+JARs in `release/2.3.1`; the previous local bundle is preserved separately.
+This verifies packaging, not publication or OptiFine-present compatibility for
+the untested public pairing.
+
 ## Optional integrations
 
 On modern targets, Ghost and Wraith retain their original emissive translucent

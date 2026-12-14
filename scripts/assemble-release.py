@@ -13,7 +13,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "2.3.1"
+VERSION = "2.3.2"
 RELEASE = ROOT / f"release/{VERSION}"
 
 TARGETS = [
@@ -37,11 +37,11 @@ TARGETS = [
 
 
 def choose(directory: Path, sources: bool) -> Path:
-    jars = [p for p in directory.glob("*.jar") if ("sources" in p.name) == sources
+    jars = [p for p in directory.glob("usefultoolsmod-*.jar") if ("sources" in p.name) == sources
             and not any(token in p.name for token in ("-dev", "javadoc", "-all"))]
-    if not jars:
-        raise SystemExit(f"missing {'source' if sources else 'binary'} jar in {directory}")
-    return max(jars, key=lambda p: p.stat().st_mtime)
+    if len(jars) != 1:
+        raise SystemExit(f"expected one {'source' if sources else 'binary'} mod jar in {directory}; found {jars}")
+    return jars[0]
 
 
 def digest(path: Path) -> str:

@@ -243,7 +243,7 @@ def build_catalog(common: Path = COMMON) -> dict[str, object]:
     return {
         "schema": 2,
         "mod_id": "usefultoolsmod",
-        "logical_version": "2.3.1",
+        "logical_version": "2.3.2",
         "canonical_source": "1.21.1/forge",
         "compatibility_aliases": {
             "pointedDripstoneEnabled": "dripstoneEnabled",
